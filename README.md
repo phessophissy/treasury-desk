@@ -49,6 +49,24 @@ The dashboard renders the committed JSON, so the first `npm run update` is requi
 3. Settings → Pages → Source: **GitHub Actions**.
 4. The included workflows refresh data every 2 hours and redeploy the site. Judges see a live, self-updating dashboard.
 
+## Deploy to Vercel (static, zero-build)
+
+The dashboard is a dependency-free static site in `public/` — Vercel needs no build step.
+
+**Option A — Git integration (recommended, auto-deploys forever):**
+1. Vercel dashboard → Add New… → Project → Import `pidrah/treasury-desk-demo` (public mirror).
+2. Framework Preset: **Other** · Build Command: *(leave empty)* · Output Directory: **public**.
+3. Deploy. Every GitHub Actions data commit then triggers an automatic redeploy — the site stays live with zero maintenance.
+
+**Option B — one-shot CLI deploy:**
+```bash
+npx vercel --prod   # first run walks through login; picks up ./vercel.json
+```
+
+Live URLs (as of this writing):
+- GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
+- Vercel: *(fill in after first deploy — e.g. treasury-desk.vercel.app; add a custom domain if you prefer)*
+
 ## Architecture
 
 ```
