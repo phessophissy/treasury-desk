@@ -134,7 +134,8 @@ function renderBrief() {
           .map((f) => `<li>${esc(f.text)}</li>`)
           .join('')}</ul></div>`
       )
-      .join('');
+      .join('') +
+    '<p class="fn-note" style="margin-top:16px">Methodology: paper P&L = current value − total entry value (as reported by CoinGecko’s public-treasury endpoint). Break-even price = entry value ÷ holdings. Headroom = 1 − break-even ÷ price — the price decline a treasury can absorb before going underwater; negative = below cost basis.</p>';
 
   const idx = state.briefsIndex || { latest: '', dates: [] };
   $('#brief-md').href = `data/briefs/${b.date.slice(0, 10)}.md`;
@@ -198,6 +199,22 @@ function wireShareButtons() {
   });
 }
 
+function renderFootnotes(a) {
+  const t = new Date(state.latest.t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  const pts = state.snapshots?.points || [];
+  const set = (sel, text) => {
+    const el = document.querySelector(sel);
+    if (el) el.textContent = text;
+  };
+  set('#fn-table', `Source: CoinGecko API — public-company treasury holdings, snapshot of ${t}. Cost basis and paper P&L computed from CoinGecko-reported entry and current values.`);
+  set('#fn-donut', `Share of ${fmtNum(a.totals.holdings)} ${a.label} across ${a.companies.length} public-company treasuries (CoinGecko public-treasury endpoint).`);
+  set(
+    '#fn-history',
+    `Source: Treasury Desk snapshot ledger — ${pts.length} snapshot${pts.length === 1 ? '' : 's'}${pts.length ? `, first from ${new Date(pts[0].t).toLocaleDateString('en-US')}, refreshed hourly via GitHub Actions` : ''}.`
+  );
+  set('#fn-headroom', `Headroom = 1 − break-even ÷ spot price. Negative = below cost basis. Spot at snapshot: $${fmtNum(a.priceUsd)}.`);
+}
+
 function render() {
   renderTabs();
   if (!state.latest) return;
@@ -214,6 +231,7 @@ function render() {
   renderDonut(a);
   renderHistory();
   renderHeadroom(a);
+  renderFootnotes(a);
   renderBrief();
   renderCard();
 }
