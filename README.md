@@ -65,7 +65,7 @@ npx vercel --prod   # first run walks through login; picks up ./vercel.json
 
 Live URLs (verified):
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
-- Vercel: https://treasury-desk-demo.vercel.app/
+- Vercel: https://deskfortreasury.vercel.app/
 - Project home of record: github.com/phessophissy/treasury-desk (private)
 
 ## Architecture

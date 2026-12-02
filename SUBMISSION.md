@@ -21,7 +21,7 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 
 ## Live URLs (verified)
 
-- Vercel: https://treasury-desk-demo.vercel.app/
+- Vercel: https://deskfortreasury.vercel.app/
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
 - Source: github.com/pidrah/treasury-desk-demo (public demo) · project home: github.com/phessophissy/treasury-desk (private)
 
