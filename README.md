@@ -41,6 +41,9 @@ The dashboard renders the committed JSON, so the first `npm run update` is requi
 
 ## Deploy (recommended: GitHub Pages + Actions)
 
+**Project home of record:** `github.com/phessophissy/treasury-desk` (private).
+**Live demo mirror:** `github.com/pidrah/treasury-desk-demo` (public — Pages/CI enabled; hosts `https://pidrah.github.io/treasury-desk-demo/`). The mirror exists because the phessophissy account has a GitHub billing lock (Actions/Pages disabled); once resolved, the home repo takes over with zero code changes.
+
 1. Push to a GitHub repo. `.env` is gitignored — the key never commits.
 2. Add repo secret `CG_API_KEY` (Settings → Secrets and variables → Actions).
 3. Settings → Pages → Source: **GitHub Actions**.

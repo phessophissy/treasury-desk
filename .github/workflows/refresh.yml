@@ -16,10 +16,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Snapshot treasuries
+      - name: Snapshot treasuries (retry x3 on transient network errors)
         env:
           CG_API_KEY: ${{ secrets.CG_API_KEY }}
-        run: npm run snapshot
+        run: |
+          for i in 1 2 3; do
+            npm run snapshot && break
+            echo "snapshot attempt $i failed — retrying in 15s"
+            sleep 15
+          done
       - name: Generate Treasury Brief
         run: npm run brief
       - name: Commit data
