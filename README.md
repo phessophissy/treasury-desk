@@ -63,9 +63,10 @@ The dashboard is a dependency-free static site in `public/` — Vercel needs no 
 npx vercel --prod   # first run walks through login; picks up ./vercel.json
 ```
 
-Live URLs (as of this writing):
+Live URLs (verified):
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
-- Vercel: *(fill in after first deploy — e.g. treasury-desk.vercel.app; add a custom domain if you prefer)*
+- Vercel: https://treasury-desk-demo.vercel.app/
+- Project home of record: github.com/phessophissy/treasury-desk (private)
 
 ## Architecture
 
