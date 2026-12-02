@@ -47,7 +47,7 @@ The dashboard renders the committed JSON, so the first `npm run update` is requi
 1. Push to a GitHub repo. `.env` is gitignored — the key never commits.
 2. Add repo secret `CG_API_KEY` (Settings → Secrets and variables → Actions).
 3. Settings → Pages → Source: **GitHub Actions**.
-4. The included workflows refresh data every 2 hours and redeploy the site. Judges see a live, self-updating dashboard.
+4. The included workflows refresh data every hour and redeploy the site. Judges see a live, self-updating dashboard.
 
 ## Deploy to Vercel (static, zero-build)
 

@@ -27,7 +27,7 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 
 ## Deliverable checklist
 
-- [x] Working tool: dashboard (live JSON pipeline, Actions cron every 2h)
+- [x] Working tool: dashboard (live JSON pipeline, Actions cron hourly)
 - [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` committed after every run
 - [x] README with methodology transparency
 - [ ] Demo video (60–90s: tabs → headroom ranking → brief → card)
