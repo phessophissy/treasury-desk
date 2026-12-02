@@ -19,13 +19,19 @@
 
 The brief's starter idea was a treasury risk tracker. Treasury Desk goes further: break-even headroom as the centerpiece metric (not raw holdings), a SOL-first lens appropriate to this Solana hackathon, an actionable media layer (brief + thread + cards), and self-accumulated history that makes the dashboard more valuable every day it runs.
 
+## Live URLs (verified)
+
+- Vercel: https://treasury-desk-demo.vercel.app/
+- GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
+- Source: github.com/pidrah/treasury-desk-demo (public demo) · project home: github.com/phessophissy/treasury-desk (private)
+
 ## Deliverable checklist
 
-- [x] Working tool: dashboard (live JSON pipeline, Actions cron)
+- [x] Working tool: dashboard (live JSON pipeline, Actions cron every 2h)
 - [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` committed after every run
 - [x] README with methodology transparency
 - [ ] Demo video (60–90s: tabs → headroom ranking → brief → card)
-- [ ] Repo deployed via GitHub Pages
+- [x] Deployed: GitHub Pages + Vercel
 
 ## Key safety
 
