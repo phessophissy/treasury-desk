@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Treasury Desk — corporate crypto treasuries, decoded</title>
+  <meta name="description" content="Which public companies hold SOL, BTC and ETH; what they paid; how far the market can fall before each goes underwater. Auto-generated daily Treasury Brief." />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏦</text></svg>" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">TD</span>
+      <div>
+        <h1>Treasury Desk</h1>
+        <p class="tagline">Public-company crypto exposure, decoded — cost basis, break-even headroom, and the daily brief.</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge" id="updated" title="Latest data snapshot">—</span>
+      <span class="badge badge-src">Data: CoinGecko API</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="asset-tabs" aria-label="Asset"></nav>
+
+  <main id="app">
+    <section id="alert" class="alert hidden" role="alert"></section>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="panel-grid">
+      <div class="panel panel-wide">
+        <div class="panel-head">
+          <h2>Company treasuries</h2>
+          <p class="panel-sub">Ranked by current value. <strong>Headroom</strong> = how far the price can fall before the position hits cost basis.</p>
+        </div>
+        <div class="table-wrap">
+          <table id="companies-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Company</th><th>Holdings</th><th>% Supply</th>
+                <th>Cost basis</th><th>Value</th><th>Paper P&L</th>
+                <th>Headroom</th><th>Risk</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Who owns the stack</h2><p class="panel-sub">Share of tracked corporate holdings</p></div>
+        <div id="donut"></div>
+        <ul class="legend" id="donut-legend"></ul>
+      </div>
+    </section>
+
+    <section class="panel-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Corporate balance sheet, tracked over time</h2><p class="panel-sub">Aggregate value of public-company holdings, from our own snapshots</p></div>
+        <div id="history-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Break-even headroom ranking</h2><p class="panel-sub">Thicker bar = more price cushion before underwater</p></div>
+        <div id="headroom-chart"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Latest Treasury Brief</h2>
+        <p class="panel-sub">Auto-generated editorial note — what the numbers mean</p>
+      </div>
+      <div class="brief-grid">
+        <article id="brief-body" class="brief-body"></article>
+        <aside class="brief-side">
+          <button class="btn" id="copy-thread">Copy X thread</button>
+          <a class="btn btn-ghost" id="brief-md" href="#" download>Download .md</a>
+          <h3>Archive</h3>
+          <ul id="brief-archive" class="archive"></ul>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Share a stat</h2><p class="panel-sub">Generate a card and post it</p></div>
+      <div class="share-row">
+        <div class="share-preview"><canvas id="share-canvas" width="1200" height="675"></canvas></div>
+        <div class="share-controls">
+          <button class="btn" id="regen-card">New stat card</button>
+          <button class="btn btn-ghost" id="download-card">Download PNG</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <h3>Methodology</h3>
+      <p><strong>Paper P&L</strong> = current value − total entry value (as reported by CoinGecko's public-treasury endpoint). <strong>Break-even price</strong> = entry value ÷ holdings. <strong>Headroom</strong> = 1 − break-even ÷ price — the price decline a treasury can absorb before underwater; negative means the company is already below its cost basis. <strong>Risk chip</strong> grades the cushion: severe = underwater by more than 25%, thin = under 15% headroom left.</p>
+      <p>Built for the CoinGecko × Superteam Long Tail hackathon. All numbers pulled from the CoinGecko API; no key ever reaches the browser.</p>
+    </footer>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

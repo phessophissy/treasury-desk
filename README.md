@@ -1,0 +1,64 @@
+# Treasury Desk
+
+**Public-company crypto exposure, decoded.**
+
+A treasury analytics & media tool for the CoinGecko × Superteam *Long Tail: Analytics, Data & Media* track. It answers one question most trackers ignore: **which public companies hold SOL, BTC and ETH, what did they pay, and how far can price fall before each goes underwater?**
+
+Built for the "insight bar": not just the numbers, but what they mean — break-even headroom rankings, an auto-written daily **Treasury Brief**, and shareable stat cards.
+
+## Features
+
+- **SOL-first** (BTC/ETH comparison tabs) — this is a Solana hackathon.
+- **Break-even headroom** per company: the price drop each treasury can absorb before its position hits cost basis.
+- **Paper P&L** vs total entry value, per company and in aggregate.
+- **Ownership donut**, **corporate balance-sheet history chart** (built from our own recurring snapshots), **headroom ranking bars**.
+- **Auto-generated Treasury Brief**: markdown note + structured JSON (for the UI) + an X-thread version, regenerated on every snapshot.
+- **Shareable stat cards** (canvas → PNG).
+- **Key-safe**: the browser only ever reads pre-generated JSON. The CoinGecko API key lives in `.env` server-side / GitHub Secrets — it never ships to the client.
+
+## Data sources
+
+- CoinGecko API (your premium key): `GET /companies/public_treasury/{solana,bitcoin,ethereum}`, `GET /simple/price`.
+- Optional: public equity quotes (stooq) for reference; fails soft, never required.
+
+## Run locally
+
+```bash
+cd treasury-desk
+cp .env.example .env       # then paste your key: CG_API_KEY=...
+npm start                  # http://localhost:3000
+```
+
+Refresh data (ties to your key's limits — ~5 calls per run):
+
+```bash
+npm run snapshot   # pulls treasuries + prices → public/data/latest.json, snapshots.json
+npm run brief      # writes the Treasury Brief (md + json + thread)
+npm run update     # both
+```
+
+The dashboard renders the committed JSON, so the first `npm run update` is required before the UI has content.
+
+## Deploy (recommended: GitHub Pages + Actions)
+
+1. Push to a GitHub repo. `.env` is gitignored — the key never commits.
+2. Add repo secret `CG_API_KEY` (Settings → Secrets and variables → Actions).
+3. Settings → Pages → Source: **GitHub Actions**.
+4. The included workflows refresh data every 2 hours and redeploy the site. Judges see a live, self-updating dashboard.
+
+## Architecture
+
+```
+scripts/snapshot.mjs        # CoinGecko → normalized snapshots (the "every purchase over time" ledger)
+scripts/generate-brief.mjs  # snapshots → editorial brief + X thread (the media layer)
+server.mjs                  # zero-dependency static server (local dev / simple hosts)
+public/                     # vanilla JS SPA, dependency-free SVG charts + canvas share cards
+.github/workflows/          # snapshot cron + Pages deploy
+```
+
+## Methodology
+
+- Paper P&L = current value − total entry value (CoinGecko public-treasury figures).
+- Break-even price = entry value ÷ holdings.
+- Headroom = current price ÷ break-even − 1; negative = underwater.
+- All figures pulled from the CoinGecko API at snapshot time. No fabricated data; each JSON is timestamped.

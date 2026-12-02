@@ -1,0 +1,17 @@
+{
+  "name": "treasury-desk",
+  "version": "0.1.0",
+  "description": "SOL-first public-company crypto treasury terminal: cost basis, break-even headroom, NAV lens, and an auto-generated daily Treasury Brief.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "brief": "node scripts/generate-brief.mjs",
+    "update": "npm run snapshot && npm run brief",
+    "check": "node --check server.mjs && node --check scripts/snapshot.mjs && node --check scripts/generate-brief.mjs && node --check scripts/lib/env.mjs && node --check scripts/lib/coingecko.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
