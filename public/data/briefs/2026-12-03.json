@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-03T19:09:56.154Z",
+  "generatedAt": "2026-12-03T19:09:56.277Z",
+  "briefs": [
+    {
+      "asset": "solana",
+      "label": "SOL",
+      "headline": "Corporate treasuries now hold 3.17% of SOL supply — and the break-even map says who blinks first",
+      "deltas": {
+        "valueChangeUsd": -84927440,
+        "dominanceChangePct": -0.010000000000000231,
+        "holdingMoves": []
+      },
+      "findings": [
+        {
+          "kind": "aggregate",
+          "text": "Public companies hold 18,822,495 SOL worth $1.27B — 3.17% of total supply, across 24 tracked companies."
+        },
+        {
+          "kind": "risk",
+          "text": "8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +226% rally just to break even)."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper loss: SkyAI Inc (formerly Sharps Technology) at $-403.1M (-100.00%)."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper gain: Forward Industries at +$590.1M."
+        }
+      ]
+    },
+    {
+      "asset": "bitcoin",
+      "label": "BTC",
+      "headline": "Corporate treasuries now hold 6.11% of BTC supply — and the break-even map says who blinks first",
+      "deltas": {
+        "valueChangeUsd": -9498199812,
+        "dominanceChangePct": 0,
+        "holdingMoves": []
+      },
+      "findings": [
+        {
+          "kind": "aggregate",
+          "text": "Public companies hold 1,282,958 BTC worth $66.69B — 6.11% of total supply, across 181 tracked companies."
+        },
+        {
+          "kind": "risk",
+          "text": "76 company treasuries are underwater on cost basis. Deepest: Digital Commodities Inc (needs +149% rally just to break even)."
+        },
+        {
+          "kind": "cushion",
+          "text": "Thickest cushion: Horizon Kinetics Holding Corp — BTC can fall 75.0% before their stack hits cost basis."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper loss: Strategy at $-19.98B (-31.08%)."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper gain: Twenty One Capital at +$2.26B."
+        }
+      ]
+    },
+    {
+      "asset": "ethereum",
+      "label": "ETH",
+      "headline": "Corporate treasuries now hold 6.66% of ETH supply — and the break-even map says who blinks first",
+      "deltas": {
+        "valueChangeUsd": -648040020,
+        "dominanceChangePct": 0,
+        "holdingMoves": []
+      },
+      "findings": [
+        {
+          "kind": "aggregate",
+          "text": "Public companies hold 8,140,954 ETH worth $12.89B — 6.66% of total supply, across 35 tracked companies."
+        },
+        {
+          "kind": "risk",
+          "text": "15 company treasuries are underwater on cost basis. Deepest: Def Consulting (needs +184% rally just to break even)."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper loss: Bit Digital at $-246.6M (-54.76%)."
+        },
+        {
+          "kind": "pnl",
+          "text": "Biggest paper gain: BitMine Immersion at +$9.65B."
+        }
+      ]
+    }
+  ],
+  "thread": [
+    "🏦 Treasury Brief (SOL)\n\nCorporate treasuries now hold 3.17% of SOL supply — and the break-even map says who blinks first",
+    "• 8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +226% rally just to break even).",
+    "• Biggest paper loss: SkyAI Inc (formerly Sharps Technology) at $-403.1M (-100.00%).",
+    "• Biggest paper gain: Forward Industries at +$590.1M.",
+    "🏦 Treasury Brief (BTC)\n\nCorporate treasuries now hold 6.11% of BTC supply — and the break-even map says who blinks first",
+    "• 76 company treasuries are underwater on cost basis. Deepest: Digital Commodities Inc (needs +149% rally just to break even).",
+    "• Thickest cushion: Horizon Kinetics Holding Corp — BTC can fall 75.0% before their stack hits cost basis.",
+    "• Biggest paper loss: Strategy at $-19.98B (-31.08%).",
+    "🏦 Treasury Brief (ETH)\n\nCorporate treasuries now hold 6.66% of ETH supply — and the break-even map says who blinks first",
+    "• 15 company treasuries are underwater on cost basis. Deepest: Def Consulting (needs +184% rally just to break even).",
+    "• Biggest paper loss: Bit Digital at $-246.6M (-54.76%).",
+    "• Biggest paper gain: BitMine Immersion at +$9.65B.",
+    "Live dashboard: corporate cost-basis, break-even headroom and the daily brief → Treasury Desk. Data: CoinGecko API."
+  ]
+}
