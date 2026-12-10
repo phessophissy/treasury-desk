@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-10T11:27:54.657Z",
-  "generatedAt": "2026-12-10T11:27:55.129Z",
+  "date": "2026-12-10T11:58:07.078Z",
+  "generatedAt": "2026-12-10T11:58:07.434Z",
   "caveat": "Snapshot deltas reflect changes in CoinGecko-reported holdings between snapshots — not confirmed on-chain transactions. Companies without a reported entry value are unrated on cost basis.",
   "briefs": [
     {
@@ -8,7 +8,7 @@
       "label": "SOL",
       "headline": "Corporate treasuries now hold 3.17% of SOL supply — and the break-even map says who blinks first",
       "deltas": {
-        "valueChangeUsd": 5114678,
+        "valueChangeUsd": -508886,
         "dominanceChangePct": 0,
         "holdingMoves": []
       },
@@ -19,11 +19,11 @@
         },
         {
           "kind": "risk",
-          "text": "8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +267% rally just to break even)."
+          "text": "8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +268% rally just to break even)."
         },
         {
           "kind": "pnl",
-          "text": "Biggest paper loss: Solana Company at −$331.3M (-72.78%)."
+          "text": "Biggest paper loss: Solana Company at −$331.3M (-72.80%)."
         }
       ],
       "analysis": {
@@ -37,7 +37,7 @@
           "Differences between snapshots reflect changes in CoinGecko-reported holdings; the transactions behind them are not visible in this dataset."
         ],
         "matters": [
-          "Most fragile position: Solana Company — needs +267% to break even; the stress test shows who crosses the line first in a drawdown.",
+          "Most fragile position: Solana Company — needs +268% to break even; the stress test shows who crosses the line first in a drawdown.",
           "Ownership is concentrated: the top 3 companies control 71.7% of the tracked corporate SOL universe."
         ]
       }
@@ -47,7 +47,7 @@
       "label": "BTC",
       "headline": "Corporate treasuries now hold 6.1% of BTC supply — and the break-even map says who blinks first",
       "deltas": {
-        "valueChangeUsd": 455179142,
+        "valueChangeUsd": -3021084,
         "dominanceChangePct": 0,
         "holdingMoves": []
       },
@@ -70,7 +70,7 @@
         },
         {
           "kind": "pnl",
-          "text": "Biggest paper gain: Space Exploration Technologies Corp. at +$241.1M (+36.48%)."
+          "text": "Biggest paper gain: Space Exploration Technologies Corp. at +$241.1M (+36.47%)."
         }
       ],
       "analysis": {
@@ -94,7 +94,7 @@
       "label": "ETH",
       "headline": "Corporate treasuries now hold 6.66% of ETH supply — and the break-even map says who blinks first",
       "deltas": {
-        "valueChangeUsd": 52334924,
+        "valueChangeUsd": 896684,
         "dominanceChangePct": 0,
         "holdingMoves": []
       },
@@ -109,7 +109,7 @@
         },
         {
           "kind": "pnl",
-          "text": "Biggest paper loss: Bit Digital at −$260.9M (-57.93%)."
+          "text": "Biggest paper loss: Bit Digital at −$260.8M (-57.93%)."
         }
       ],
       "analysis": {
@@ -131,15 +131,15 @@
   ],
   "thread": [
     "🏦 Treasury Brief (SOL)\n\nCorporate treasuries now hold 3.17% of SOL supply — and the break-even map says who blinks first",
-    "• 8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +267% rally just to break even).",
-    "• Biggest paper loss: Solana Company at −$331.3M (-72.78%).",
+    "• 8 company treasuries are underwater on cost basis. Deepest: Solana Company (needs +268% rally just to break even).",
+    "• Biggest paper loss: Solana Company at −$331.3M (-72.80%).",
     "🏦 Treasury Brief (BTC)\n\nCorporate treasuries now hold 6.1% of BTC supply — and the break-even map says who blinks first",
     "• 80 company treasuries are underwater on cost basis. Deepest: The Smarter Web Company PLC (needs +281% rally just to break even).",
     "• Thickest cushion: Horizon Kinetics Holding Corp — BTC can fall 73.0% before their stack hits cost basis.",
     "• Biggest paper loss: Strategy at −$23.20B (-36.07%).",
     "🏦 Treasury Brief (ETH)\n\nCorporate treasuries now hold 6.66% of ETH supply — and the break-even map says who blinks first",
     "• 15 company treasuries are underwater on cost basis. Deepest: Def Consulting (needs +206% rally just to break even).",
-    "• Biggest paper loss: Bit Digital at −$260.9M (-57.93%).",
+    "• Biggest paper loss: Bit Digital at −$260.8M (-57.93%).",
     "Live dashboard: corporate cost-basis, break-even headroom and the daily brief → Treasury Desk. Data: CoinGecko API."
   ]
 }
