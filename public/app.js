@@ -1,5 +1,8 @@
 import { lineChart, donut, headroomChart, fmtUSD, fmtNum, PALETTE } from './charts.js';
 import { drawShareCard, downloadCanvas } from './cards.js';
+import { renderIntelligence } from './intelligence.js';
+import { initStress, updateStress } from './stress.js';
+import { initSolana } from './solana.js';
 
 const ASSETS = [
   { id: 'solana', label: 'SOL', flag: '◎' },
@@ -7,6 +10,7 @@ const ASSETS = [
   { id: 'ethereum', label: 'ETH', flag: 'Ξ' },
 ];
 const state = { asset: 'solana', latest: null, snapshots: null, brief: null, cardIdx: 0 };
+window.__tdAsset = 'solana';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replaceAll(/&/g, '&').replaceAll(/</g, '<').replaceAll(/>/g, '>').replaceAll(/"/g, '"');
@@ -243,12 +247,18 @@ function render() {
   renderFootnotes(a);
   renderBrief();
   renderCard();
+  window.__tdAsset = state.asset;
+  renderIntelligence(state.latest, state.snapshots);
+  updateStress(state.latest, state.snapshots);
 }
 
 load()
   .then(() => {
     render();
     wireShareButtons();
+    initStress();
+    updateStress(state.latest, state.snapshots);
+    initSolana(state.latest);
   })
   .catch((e) => {
     $('#alert').classList.remove('hidden');

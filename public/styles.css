@@ -140,3 +140,27 @@ tbody tr:hover { background: rgba(56,189,248,.04); }
 .fn-note {
   margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted);
 }
+.views {
+  display: flex; gap: 4px; padding: 0 32px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--line); position: relative; z-index: 1; background: var(--bg);
+}
+.views a {
+  font: 600 12.5px -apple-system, system-ui, sans-serif; color: var(--muted);
+  text-decoration: none; padding: 10px 14px; border-bottom: 2px solid transparent;
+}
+.views a:hover { color: var(--text); }
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 90px; }
+.stress-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+#stress-slider { width: 100%; accent-color: var(--accent); height: 28px; }
+.stress-scenarios { display: flex; gap: 8px; flex-wrap: wrap; }
+.stress-scenarios .btn { padding: 7px 14px; font-size: 12.5px; }
+.wallet-status {
+  font: 600 12px var(--mono); color: var(--muted); background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
+  word-break: break-all;
+}
+#addr-input {
+  width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+  color: var(--text); font: 12.5px var(--mono); padding: 10px 12px;
+}

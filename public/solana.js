@@ -1,0 +1,107 @@
+// solana.js — read-only Solana Intelligence: wallet connect (Phantom /
+// wallet-standard), SOL + SPL balances via public RPC, address lookup.
+// No transaction is ever requested; nothing leaves the browser.
+
+const esc = (s) => String(s ?? '').replaceAll(/&/g, '&').replaceAll(/</g, '<').replaceAll(/>/g, '>').replaceAll(/"/g, '"');
+const RPC = 'https://api.mainnet-beta.solana.com';
+const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+
+let walletProvider = null;
+let solPriceUsd = null;
+
+async function rpc(method, params) {
+  const res = await fetch(RPC, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message);
+  return json.result;
+}
+
+const shortAddr = (a) => (a && a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a || '–');
+
+async function fetchWalletData(address) {
+  const [balance, tokens, sigs] = await Promise.all([
+    rpc('getBalance', [address]),
+    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed' }]),
+    rpc('getSignaturesForAddress', [address, { limit: 5 }]).catch(() => null),
+  ]);
+  return { sol: balance.value / 1e9, tokens, sigs };
+}
+
+function walletKpis(data) {
+  const solUsd = solPriceUsd ? data.sol * solPriceUsd : null;
+  document.querySelector('#wallet-kpis').innerHTML = [
+    { label: 'SOL balance', value: data.sol.toLocaleString('en-US', { maximumFractionDigits: 4 }), sub: solUsd != null ? `\u2248 $${solUsd.toLocaleString('en-US', { maximumFractionDigits: 2 })} at snapshot price` : 'price unavailable' },
+    { label: 'SPL token accounts', value: String(data.tokens.value.length), sub: 'parsed via getTokenAccountsByOwner' },
+    { label: 'Recent transactions', value: data.sigs ? String(data.sigs.length) : '\u2013', sub: 'getSignaturesForAddress (limit 5)' },
+  ]
+    .map((k) => `<div class="kpi"><div class="label">${esc(k.label)}</div><div class="value">${esc(k.value)}</div><div class="sub">${esc(k.sub)}</div></div>`)
+    .join('');
+}
+
+function tokenList(tokens) {
+  const rows = (tokens.value || []).map((t) => {
+    const info = t.account.data.parsed.info;
+    const amt = info.tokenAmount;
+    return `<tr><td>${shortAddr(info.mint)}</td><td class="num">${Number(amt.uiAmountString).toLocaleString('en-US', { maximumFractionDigits: 4 })}</td><td class="num">${esc(amt.symbol || '')}</td></tr>`;
+  });
+  if (!rows.length) return '<p class="empty">No SPL token accounts.</p>';
+  return `<div class="table-wrap"><table><thead><tr><th>Token mint</th><th>Balance</th><th>Symbol</th></tr></thead><tbody>${rows.join('')}</tbody></div>`;
+}
+
+export async function initSolana(latest) {
+  solPriceUsd = latest?.assets?.solana?.priceUsd ?? null;
+
+  document.querySelector('#wallet-connect').addEventListener('click', async () => {
+    const status = document.querySelector('#wallet-status');
+    try {
+      const provider = window.phantom?.solana || window.solana;
+      if (!provider) throw new Error('No Solana wallet detected');
+      walletProvider = provider;
+      const res = await provider.connect();
+      const address = res.publicKey.toString();
+      status.textContent = `Connected: ${address} (read-only)`;
+      const data = await fetchWalletData(address);
+      walletKpis(data);
+      const wrap = document.querySelector('#wallet-tokens');
+      if (wrap) wrap.innerHTML = tokenList(data.tokens);
+    } catch (e) {
+      status.textContent = `Connection failed: ${e.message || e}. Install Phantom or any Solana wallet, then retry.`;
+    }
+  });
+
+  document.querySelector('#addr-lookup').addEventListener('click', async () => {
+    const out = document.querySelector('#addr-result');
+    const addr = document.querySelector('#addr-input').value.trim();
+    if (!addr) {
+      out.innerHTML = '<p class="empty">Enter an address first.</p>';
+      return;
+    }
+    out.innerHTML = '<p class="empty">Querying mainnet-beta…</p>';
+    try {
+      const data = await fetchWalletData(addr);
+      const solUsd = solPriceUsd ? data.sol * solPriceUsd : null;
+      out.innerHTML =
+        `<div class="kpis"><div class="kpi"><div class="label">SOL balance</div><div class="value">${data.sol.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div><div class="sub">${solUsd != null ? '\u2248 $' + solUsd.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''}</div></div>` +
+        `<div class="kpi"><div class="label">SPL accounts</div><div class="value">${data.tokens.value.length}</div><div class="sub">token accounts</div></div></div>` +
+        tokenList(data.tokens) +
+        `<p class="fn-note">Verify independently: <a href="https://solscan.io/account/${addr}" target="_blank" rel="noopener" style="color:var(--accent2)">solscan.io ↗</a> · <a href="https://explorer.solana.com/address/${addr}" target="_blank" rel="noopener" style="color:var(--accent2)">explorer.solana.com ↗</a></p>`;
+    } catch (e) {
+      out.innerHTML = `<p class="empty">Lookup failed: ${esc(e.message || e)}. Check the address and try again.</p>`;
+    }
+  });
+
+  // Verified registry — only independently-evidenced entries may be seeded.
+  const registry = [];
+  const body = document.querySelector('#registry-body');
+  body.innerHTML = registry.length
+    ? registry
+        .map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${shortAddr(r.address)}</td><td>${esc(r.confidence)}</td><td><a href="${esc(r.evidence)}" target="_blank" rel="noopener" style="color:var(--accent2)">evidence ↗</a></td></tr>`)
+        .join('')
+    : '<tr><td colspan="4" class="empty">No addresses registered yet. Entries require an independent evidence link and a confidence label — a wallet is never attributed to a company without proof.</td></tr>';
+  document.querySelector('#fn-registry').textContent =
+    'Registry rule: an address may be listed only with a public, independent evidence link (company filing, official announcement, or on-chain multisig documentation) and a stated confidence level. Unverified addresses can still be inspected above via Solscan/Explorer links.';
+}

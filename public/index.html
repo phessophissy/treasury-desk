@@ -29,13 +29,23 @@
   </header>
 
   <nav class="tabs" id="asset-tabs" aria-label="Asset"></nav>
+<nav class="views" id="view-nav" aria-label="Sections">
+  <a href="#overview">Overview</a>
+  <a href="#treasuries">Company Treasuries</a>
+  <a href="#intelligence">Intelligence</a>
+  <a href="#stress">Stress Test</a>
+  <a href="#solana">Solana Intelligence</a>
+  <a href="#research">Research Studio</a>
+  <a href="#methodology">Methodology</a>
+</nav>
 
   <main id="app">
     <section id="alert" class="alert hidden" role="alert"></section>
 
     <section class="kpis" id="kpis"></section>
+    <span id="overview"></span>
 
-    <section class="panel-grid">
+    <section class="panel-grid" id="treasuries">
       <div class="panel panel-wide">
         <div class="panel-head">
           <h2>Company treasuries</h2>
@@ -64,7 +74,7 @@
       </div>
     </section>
 
-    <section class="panel-grid">
+    <section class="panel-grid" id="history">
       <div class="panel">
         <div class="panel-head"><h2>Corporate balance sheet, tracked over time</h2><p class="panel-sub">Top: USD value of holdings · Bottom: tokens held — the two diverge whenever price moves without a holdings change</p></div>
         <div id="history-chart"></div>
@@ -79,7 +89,104 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="intelligence">
+      <div class="panel-head">
+        <h2>Treasury Intelligence</h2>
+        <p class="panel-sub">Derived from the latest snapshot and our own ledger — the questions a price chart can't answer</p>
+      </div>
+      <div class="kpis" id="intel-kpis"></div>
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Concentration ranking</h2><p class="panel-sub">Share of the tracked corporate {ASSET} universe held by each company</p></div>
+          <div class="table-wrap">
+            <table id="intel-concentration">
+              <thead><tr><th>#</th><th>Company</th><th>Holdings</th><th>Share of tracked universe</th><th>% Supply</th><th>Cost basis</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Biggest reported changes</h2><p class="panel-sub">Change in CoinGecko-reported holdings since the previous snapshot</p></div>
+          <div class="table-wrap">
+            <table id="intel-changes">
+              <thead><tr><th>Company</th><th>Previous</th><th>Latest</th><th>Change</th><th>Change %</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="empty" id="intel-changes-empty" style="display:none">No reported holdings changes between the latest two snapshots.</p>
+        </div>
+      </div>
+      <p class="fn-note" id="fn-intel"></p>
+    </section>
+
+    <section class="panel" id="stress">
+      <div class="panel-head">
+        <h2>Stress test</h2>
+        <p class="panel-sub">Simulate a price move and see which treasuries cross their break-even line. Recomputed client-side from the latest snapshot.</p>
+      </div>
+      <div class="stress-controls">
+        <input type="range" id="stress-slider" min="10" max="300" value="100" step="1" aria-label="Simulated price as % of spot" />
+        <div class="stress-scenarios">
+          <button class="btn btn-ghost" data-scen="-40">-40%</button>
+          <button class="btn btn-ghost" data-scen="-20">-20%</button>
+          <button class="btn btn-ghost" data-scen="0">Spot</button>
+          <button class="btn btn-ghost" data-scen="20">+20%</button>
+          <button class="btn btn-ghost" data-scen="50">+50%</button>
+        </div>
+      </div>
+      <div class="kpis" id="stress-kpis"></div>
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Biggest P&L swings</h2><p class="panel-sub">Verified cost basis only — unrated companies excluded</p></div>
+          <div class="table-wrap">
+            <table id="stress-movers">
+              <thead><tr><th>Company</th><th>P&L at spot</th><th>P&L at scenario</th><th>Swing</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Scenario summary</h2></div>
+          <div id="stress-summary"></div>
+        </div>
+      </div>
+      <p class="fn-note" id="fn-stress"></p>
+    </section>
+
+    <section class="panel" id="solana">
+      <div class="panel-head">
+        <h2>Solana Intelligence</h2>
+        <p class="panel-sub">Read-only on-chain analytics. Wallet data stays in your browser and is never associated with any company — institutional data below is verified only with independent evidence.</p>
+      </div>
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Wallet analytics</h2><p class="panel-sub">Connect a wallet to read balances and recent activity</p></div>
+          <div class="wallet-status" id="wallet-status">Not connected</div>
+          <button class="btn" id="wallet-connect">Connect Solana Wallet</button>
+<div id="wallet-tokens" style="margin-top:12px"></div>
+          <div class="kpis" id="wallet-kpis" style="margin-top:14px"></div>
+          <p class="fn-note">SOL valued at the CoinGecko price in the current snapshot. Read-only: no transaction is ever requested.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Address lookup</h2><p class="panel-sub">Inspect any Solana address — verify against the source itself</p></div>
+          <input type="text" id="addr-input" placeholder="Solana address (base58)" spellcheck="false" />
+          <button class="btn btn-ghost" id="addr-lookup" style="margin-top:10px">Look up on chain</button>
+          <div id="addr-result" style="margin-top:14px"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Verified treasury registry</h2><p class="panel-sub">Addresses enter this registry only with independent evidence links and a confidence label. A wallet is never attributed to a company without proof.</p></div>
+        <div class="table-wrap">
+          <table id="registry-table">
+            <thead><tr><th>Label</th><th>Address</th><th>Confidence</th><th>Evidence</th></tr></thead>
+            <tbody id="registry-body"></tbody>
+          </table>
+        </div>
+        <p class="fn-note" id="fn-registry"></p>
+      </div>
+    </section>
+
+    <section class="panel" id="research">
       <div class="panel-head">
         <h2>Latest Treasury Brief</h2>
         <p class="panel-sub">Auto-generated editorial note — what the numbers mean</p>
@@ -106,7 +213,7 @@
       </div>
     </section>
 
-    <footer class="foot">
+    <footer class="foot" id="methodology">
       <h3>Methodology</h3>
       <p><strong>Paper P&L</strong> = current value − total entry value (as reported by CoinGecko's public-treasury endpoint). <strong>Break-even price</strong> = entry value ÷ holdings. <strong>Headroom</strong> = 1 − break-even ÷ price — the price decline a treasury can absorb before underwater; negative means the company is already below its cost basis. <strong>Cost-basis status</strong>: <span class="cb cb-verified"></span> verified (entry value reported), <span class="cb cb-unreported"></span> unreported (CoinGecko reports no usable entry value — the position is unrated, never assumed cost-free). <strong>Risk chip</strong>: severe = underwater by more than 20%, underwater = below cost basis, thin cushion = under 15% headroom left.</p>
       <p>Snapshot deltas reflect changes in CoinGecko-reported holdings between snapshots — not confirmed on-chain transactions.</p>
