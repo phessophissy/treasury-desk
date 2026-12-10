@@ -1,0 +1,5 @@
+{
+  "policy": "Entries require an independent evidence link (company filing, official announcement, or on-chain multisig documentation), a stated confidence level, verification status, and a current last-reviewed date. A wallet is never attributed to a company without proof. Keep this array empty rather than inventing addresses.",
+  "updated": null,
+  "entries": []
+}
