@@ -123,8 +123,10 @@ These features are separate from and additive to the original dashboard.
 ## Testing
 
 ```bash
-npm test     # 23 checks: escaping, cost-basis classification, math,
-             # stress scenarios, address validation, artifact integrity
+npm test     # 32 checks: escaping, cost-basis classification + plausibility
+             # rule, math, stress scenarios, address validation, Wallet Standard
+             # wiring, Token-2022 coverage, RPC failover, aggregate-P&L filtering,
+             # heading correctness, Jupiter V2 wiring, artifact integrity
 npm run check  # syntax check across every module
 ```
 

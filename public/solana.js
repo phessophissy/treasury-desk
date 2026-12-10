@@ -18,20 +18,27 @@ const RPCS = [
   { label: 'drpc', url: 'https://solana.drpc.org' },
 ];
 const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 const LS_RPC = 'td_rpc_endpoint';
 const LS_META = 'td_token_meta';
 
 let walletProvider = null;
 let solPriceUsd = null;
 
-function rpcUrl() {
+let rpcIndex = 0;
+function initRpcFromStorage() {
   const saved = localStorage.getItem(LS_RPC);
-  if (saved && RPCS.some((r) => r.url === saved)) return saved;
-  return RPCS[0].url;
+  const i = RPCS.findIndex((r) => r.url === saved);
+  if (i >= 0) rpcIndex = i;
+}
+function rpcUrl() {
+  return RPCS[rpcIndex].url;
 }
 
 function setRpcUrl(url) {
   localStorage.setItem(LS_RPC, url);
+  const i = RPCS.findIndex((r) => r.url === url);
+  rpcIndex = i >= 0 ? i : 0;
 }
 
 function readMetaCache() {
@@ -75,15 +82,17 @@ async function rpcCall(url, method, params) {
   }
 }
 
-async function rpc(method, params, retries = 2) {
-  const url = rpcUrl();
+async function rpc(method, params) {
+  // Automatic failover: 2 attempts per endpoint, then rotate through the list.
+  const attempts = RPCS.length * 2;
   let lastErr;
-  for (let i = 0; i <= retries; i++) {
+  for (let i = 0; i < attempts; i++) {
     try {
-      return await rpcCall(url, method, params);
+      return await rpcCall(RPCS[rpcIndex].url, method, params);
     } catch (e) {
       lastErr = e;
-      if (i < retries) await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+      if (i % 2 === 1) rpcIndex = (rpcIndex + 1) % RPCS.length;
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 700 * (i + 1)));
     }
   }
   throw lastErr;
@@ -100,10 +109,16 @@ async function resolveTokenMeta(mints) {
     await Promise.all(
       missing.map(async (mint) => {
         try {
-          const res = await fetch(`https://tokens.jup.ag/token/${mint}`);
+          const res = await fetch(`https://api.jup.ag/tokens/v2/search?query=${encodeURIComponent(mint)}`);
+          if (res.status === 429) {
+            // Rate limited — leave unresolved; shortened mint is shown instead.
+            cache[mint] = { symbol: null, name: null, rateLimited: true };
+            return;
+          }
           if (res.ok) {
-            const j = await res.json();
-            cache[mint] = { symbol: j.symbol || null, name: j.name || null };
+            const arr = await res.json();
+            const j = Array.isArray(arr) ? arr[0] : null;
+            cache[mint] = { symbol: j?.symbol || null, name: j?.name || null };
           } else {
             cache[mint] = { symbol: null, name: null };
           }
@@ -118,12 +133,15 @@ async function resolveTokenMeta(mints) {
 }
 
 async function fetchWalletData(address) {
-  const [balance, tokens, sigs] = await Promise.all([
+  const [balance, spl, spl2022, sigs] = await Promise.all([
     rpc('getBalance', [address]),
     rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed' }]),
+    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM }, { encoding: 'jsonParsed' }]).catch(() => ({ value: [] })),
     rpc('getSignaturesForAddress', [address, { limit: 5 }]).catch(() => null),
   ]);
-  const mints = (tokens.value || []).map((t) => t.account.data.parsed.info.mint);
+  // Merge classic SPL Token and Token-2022 accounts.
+  const tokens = { value: [...(spl.value || []), ...(spl2022.value || [])] };
+  const mints = tokens.value.map((t) => t.account.data.parsed.info.mint);
   const meta = mints.length ? await resolveTokenMeta(mints) : {};
   return { sol: balance.value / 1e9, tokens, sigs, meta };
 }
@@ -132,7 +150,7 @@ function walletKpis(data) {
   const solUsd = solPriceUsd ? data.sol * solPriceUsd : null;
   document.querySelector('#wallet-kpis').innerHTML = [
     { label: 'SOL balance', value: data.sol.toLocaleString('en-US', { maximumFractionDigits: 4 }), sub: solUsd != null ? '\u2248 $' + solUsd.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' at snapshot price' : 'price unavailable' },
-    { label: 'SPL token accounts', value: String(data.tokens.value.length), sub: 'parsed via getTokenAccountsByOwner' },
+    { label: 'SPL token accounts', value: String(data.tokens.value.length), sub: 'SPL + Token-2022 via getTokenAccountsByOwner' },
     { label: 'Recent transactions', value: data.sigs ? String(data.sigs.length) : '\u2013', sub: 'getSignaturesForAddress (limit 5)' },
     { label: 'RPC endpoint', value: shortAddr(new URL(rpcUrl()).host), sub: 'configurable below' },
   ]
@@ -174,6 +192,7 @@ function walletDiagnostics() {
   if (window.phantom?.solana) providers.push('Phantom');
   if (window.solana) providers.push(window.solana.isPhantom ? 'window.solana (Phantom)' : 'window.solana (other)');
   if (window.solflare) providers.push('Solflare');
+  if (Array.isArray(window.navigator?.wallets) && window.navigator.wallets.length) providers.push('wallet-standard:' + window.navigator.wallets.map((w) => w.name).join('|'));
   if (window.backpack) providers.push('Backpack');
   return {
     inIframe: window.self !== window.top,
@@ -199,23 +218,60 @@ function humanizeWalletError(e) {
   return msg || 'Unknown wallet error';
 }
 
-/** Wallet extensions inject asynchronously — poll briefly for a provider. */
-function detectProvider(timeoutMs = 1500) {
+/**
+ * Wallet Standard discovery (spec-compliant):
+ *  - navigator.wallets when the browser exposes it
+ *  - the 'wallet-standard:app-ready' event, whose detail exposes register()
+ * Resolves with [{ wallet, legacy }] for Solana-supporting wallets.
+ */
+function detectWalletStandard(timeoutMs = 1200) {
+  const found = [];
+  const add = (w) => {
+    if (w && !found.includes(w) && w.chains?.some?.((c) => typeof c === 'string' && c.startsWith('solana:'))) found.push(w);
+  };
+  if (Array.isArray(window.navigator?.wallets)) {
+    window.navigator.wallets.forEach(add);
+    if (found.length) return Promise.resolve(found.map((w) => ({ wallet: w, legacy: null })));
+  }
+  return new Promise((resolve) => {
+    const onReady = (event) => {
+      if (typeof event?.detail?.register === 'function') event.detail.register(add);
+    };
+    window.addEventListener('wallet-standard:app-ready', onReady);
+    setTimeout(() => {
+      window.removeEventListener('wallet-standard:app-ready', onReady);
+      resolve(found.map((w) => ({ wallet: w, legacy: null })));
+    }, timeoutMs);
+  });
+}
+
+/** Legacy injected providers (Phantom et al.) — fallback only. */
+function detectLegacyProvider(timeoutMs = 1500) {
   const found = () => {
     const p = window.phantom?.solana || window.solana;
     return p && (p.isPhantom || p.isSolana || typeof p.connect === 'function') ? p : null;
   };
-  if (found()) return Promise.resolve(found());
+  if (found()) return Promise.resolve({ wallet: null, legacy: found() });
   return new Promise((resolve) => {
     const t0 = Date.now();
     const iv = setInterval(() => {
       const p = found();
       if (p || Date.now() - t0 > timeoutMs) {
         clearInterval(iv);
-        resolve(p);
+        resolve({ wallet: null, legacy: p });
       }
     }, 150);
   });
+}
+
+/** standard:connect → first Solana account address. */
+async function connectWalletStandard(wallet) {
+  const connectFeature = wallet.features['standard:connect'];
+  if (!connectFeature) throw new Error('wallet does not support standard:connect');
+  const result = await connectFeature.connect();
+  const account = result?.accounts?.[0];
+  if (!account?.address) throw new Error('no Solana account returned');
+  return account.address;
 }
 
 function renderRpcSelector() {
@@ -236,6 +292,7 @@ function walletKpisRefresh() {
 }
 
 export async function initSolana(latest) {
+  initRpcFromStorage();
   solPriceUsd = latest?.assets?.solana?.priceUsd ?? null;
   renderRpcSelector();
 
@@ -253,16 +310,24 @@ export async function initSolana(latest) {
     status.textContent = 'Detecting wallet…';
     try {
       if (window.self !== window.top) throw new Error('embedded-frame');
-      const provider = await detectProvider();
-      if (!provider) {
-        const d = walletDiagnostics();
-        status.innerHTML = `No Solana wallet detected (context: ${d.protocol}//${d.host}, providers: ${d.providers}). Install a wallet, ensure the extension is enabled on this site, then reload.`;
-        return;
+      let address;
+      let via = 'wallet-standard';
+      const standard = await detectWalletStandard();
+      if (standard.length) {
+        address = await connectWalletStandard(standard[0].wallet);
+      } else {
+        via = 'legacy-provider';
+        const legacy = await detectLegacyProvider();
+        if (!legacy.legacy) {
+          const d = walletDiagnostics();
+          status.innerHTML = `No Solana wallet detected (context: ${d.protocol}//${d.host}, providers: ${d.providers}). Install a wallet, ensure the extension is enabled on this site, then reload.`;
+          return;
+        }
+        walletProvider = legacy.legacy;
+        const res = await legacy.legacy.connect();
+        address = res.publicKey.toString();
       }
-      walletProvider = provider;
-      const res = await provider.connect();
-      const address = res.publicKey.toString();
-      status.textContent = `Connected: ${address} (read-only)`;
+      status.textContent = `Connected: ${address} (read-only, ${via})`;
       const data = await fetchWalletData(address);
       walletKpis(data);
       document.querySelector('#wallet-tokens').innerHTML = tokenTable(data.tokens, data.meta);

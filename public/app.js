@@ -70,8 +70,9 @@ function renderTabs() {
 
 function renderKpis(a) {
   const t = a.totals;
-  const aggPnl = a.companies.reduce((s, c) => s + (c.pnlUsd ?? 0), 0);
-  const aggEntry = a.companies.reduce((s, c) => s + (c.entryValueUsd ?? 0), 0);
+  const rated = a.companies.filter((c) => c.costBasis === 'reported');
+  const aggPnl = rated.reduce((s, c) => s + (c.pnlUsd ?? 0), 0);
+  const aggEntry = rated.reduce((s, c) => s + (c.entryValueUsd ?? 0), 0);
   const aggPnlPct = aggEntry > 0 ? (aggPnl / aggEntry) * 100 : null;
   const cov = t.coverage || {};
   const underwater = a.companies.filter((c) => (c.headroomPct ?? 0) < 0).length;
@@ -81,7 +82,7 @@ function renderKpis(a) {
     { label: 'Treasury value', value: fmtUSD(t.valueUsd), sub: `${t.supplyDominancePct ?? '–'}% of total ${a.label} supply` },
     { label: 'Spot price', value: price ? `$${fmtNum(price)}` : '–', sub: 'CoinGecko simple price' },
     { label: 'Cost-basis coverage', value: `${cov.reportedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has a usable entry value` },
-    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
+    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: rated.length ? `${rated.length} reported-basis companies only` : 'no rated companies', cls: aggPnl >= 0 ? 'up' : 'down' },
     { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked (rated only)` },
   ];
   $('#kpis').innerHTML = cards
@@ -251,8 +252,9 @@ function wireShareButtons() {
 
 function renderKpiCardsInto(root, a) {
   const t = a.totals;
-  const aggPnl = a.companies.reduce((s, c) => s + (c.pnlUsd ?? 0), 0);
-  const aggEntry = a.companies.reduce((s, c) => s + (c.entryValueUsd ?? 0), 0);
+  const rated = a.companies.filter((c) => c.costBasis === 'reported');
+  const aggPnl = rated.reduce((s, c) => s + (c.pnlUsd ?? 0), 0);
+  const aggEntry = rated.reduce((s, c) => s + (c.entryValueUsd ?? 0), 0);
   const aggPnlPct = aggEntry > 0 ? (aggPnl / aggEntry) * 100 : null;
   const cov = t.coverage || {};
   const underwater = a.companies.filter((c) => (c.headroomPct ?? 0) < 0).length;
@@ -263,7 +265,7 @@ function renderKpiCardsInto(root, a) {
     { label: 'Treasury value', value: fmtUSD(t.valueUsd), sub: `${t.supplyDominancePct ?? '–'}% of total ${a.label} supply` },
     { label: 'Top-3 concentration', value: `${top3Share.toFixed(1)}%`, sub: `of tracked corporate ${a.label}` },
     { label: 'Cost-basis coverage', value: `${cov.reportedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has a usable entry value` },
-    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
+    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: rated.length ? `${aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% · `}${rated.length} reported-basis companies only` : 'no rated companies', cls: aggPnl >= 0 ? 'up' : 'down' },
     { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked (rated only)` },
   ];
   root.innerHTML = cards
@@ -310,7 +312,7 @@ function renderCombined() {
       <div class="panel-grid">
         <div class="panel">
           <div class="panel-head"><h2>Company treasuries</h2><p class="panel-sub">Ranked by current value</p></div>
-          <div class="table-wrap"><table><thead><tr><th>#</th><th>Company</th><th>Holdings</th><th>% Supply</th><th>Cost basis</th><th>Value</th><th>Paper P&L</th><th>Headroom</th><th>Risk</th></tr></thead><tbody data-rows></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>#</th><th>Company</th><th>Holdings</th><th>% Supply</th><th>Break-even</th><th>Value</th><th>Paper P&L</th><th>Headroom</th><th>Risk</th></tr></thead><tbody data-rows></tbody></table></div>
           <p class="fn-note" data-fn-table></p>
         </div>
         <div class="panel">

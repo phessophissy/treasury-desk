@@ -5,6 +5,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Serialize deploys — concurrent pushes (data commits) previously raced and
+# failed one of the runs.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
 permissions:
   contents: read
   pages: write

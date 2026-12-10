@@ -57,7 +57,7 @@
             <thead>
               <tr>
                 <th>#</th><th>Company</th><th>Holdings</th><th>% Supply</th>
-                <th>Cost basis</th><th>Value</th><th>Paper P&L</th>
+                <th>Break-even</th><th>Value</th><th>Paper P&L</th>
                 <th>Headroom</th><th>Risk</th>
               </tr>
             </thead>
@@ -157,7 +157,7 @@
           <div class="panel-head"><h2>Wallet analytics</h2><p class="panel-sub">Connect a wallet to read balances and recent activity</p></div>
           <div class="wallet-status" id="wallet-status">Not connected</div>
           <button class="btn" id="wallet-connect">Connect Solana Wallet</button>
-          <label class="fn-note" style="display:block;margin-top:12px">RPC endpoint:
+          <label class="fn-note" style="display:block;margin-top:12px">RPC endpoint (automatic failover — manual override):
             <select id="rpc-select" style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:12px var(--mono)"></select>
           </label>
 <div id="wallet-tokens" style="margin-top:12px"></div>

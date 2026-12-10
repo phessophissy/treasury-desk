@@ -4,11 +4,18 @@
 /**
  * Classify a treasury position by the quality of its cost-basis data.
  *  reported  : entry value present and internally consistent
- *  partial   : entry value present but inconsistent with the position
- *              (P&L beyond plausible bounds) — direction only, magnitude unreliable
+ *  partial   : entry value present but internally INCONSISTENT with the
+ *              position (near-total loss with a non-zero entry, or a stub
+ *              entry value below 0.1% of current value) — direction only,
+ *              magnitude unreliable
  *  unreported: no usable entry value reported
  *  n/a       : no holdings
- * Never treats a missing entry value as a zero-cost basis.
+ *
+ * Defensibility note: extreme *genuine* returns are NOT treated as bad data.
+ * A reported +500% or −95% position stays 'reported'. 'partial' is reserved
+ * for configurations that are almost certainly data errors: an entry value
+ * that is a vanishing fraction (<0.1%) of the position's reported current
+ * value, or a reported entry that implies a ≥99% total loss.
  */
 export function classifyCostBasis({ holdings, entryValue, currentValue }) {
   const h = Number(holdings) || 0;
@@ -17,7 +24,9 @@ export function classifyCostBasis({ holdings, entryValue, currentValue }) {
   if (h <= 0) return { costBasis: 'n/a', usable: false };
   if (entry <= 0) return { costBasis: 'unreported', usable: false };
   const pnlPct = ((current - entry) / entry) * 100;
-  if (pnlPct < -90 || pnlPct > 1000) return { costBasis: 'partial', usable: false };
+  const nearlyWiped = pnlPct <= -99; // non-zero entry, position essentially zero
+  const stubEntry = current > 0 && entry < current * 0.001; // entry < 0.1% of position
+  if (nearlyWiped || stubEntry) return { costBasis: 'partial', usable: false };
   return { costBasis: 'reported', usable: true };
 }
 

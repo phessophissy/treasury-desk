@@ -204,5 +204,78 @@ test('builders parse cleanly', () => {
   execSync('node --check scripts/generate-brief.mjs', { cwd: root });
 });
 
+console.log('\n== Corrective audit regressions ==');
+
+// Item 1: Jupiter Tokens V2 + graceful rate-limit handling
+test('Solana metadata uses Jupiter Tokens V2 API with 429 handling', () => {
+  const src = read('public/solana.js');
+  assert.ok(src.includes('https://api.jup.ag/tokens/v2/search?query='), 'Tokens V2 search endpoint');
+  assert.ok(src.includes('res.status === 429'), '429 rate limit handled');
+  assert.ok(!src.includes('tokens.jup.ag/token/'), 'legacy endpoint removed');
+});
+
+// Item 2: genuine Wallet Standard discovery + standard:connect, legacy fallback
+test('Wallet Standard discovery is implemented (event + navigator.wallets + standard:connect)', () => {
+  const src = read('public/solana.js');
+  assert.ok(src.includes("addEventListener('wallet-standard:app-ready'"), 'app-ready event');
+  assert.ok(src.includes('window.navigator?.wallets') || src.includes('window.navigator.wallets'), 'navigator.wallets');
+  assert.ok(src.includes("wallet.features['standard:connect']"), 'standard:connect feature');
+  assert.ok(src.includes('detectLegacyProvider'), 'legacy fallback retained');
+});
+
+// Item 3: Token-2022 support
+test('token accounts cover both SPL Token and Token-2022 programs', () => {
+  const src = read('public/solana.js');
+  assert.ok(src.includes("const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'"), 'Token-2022 program id');
+  assert.ok(src.includes("rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM }"), 'queried');
+  assert.ok(src.includes('[...(spl.value || []), ...(spl2022.value || [])]'), 'results merged');
+});
+
+// Item 4: aggregate P&L restricted to reported cost basis
+test('aggregate P&L uses only reported-basis companies (both KPI renderers)', () => {
+  const src = read('public/app.js');
+  const matches = src.match(/const aggPnl = a\.companies\.reduce/g) || [];
+  assert.equal(matches.length, 0, 'no unfiltered aggregate P&L remains');
+  assert.ok(src.includes("const rated = a.companies.filter((c) => c.costBasis === 'reported');"), 'reported filter present');
+  assert.equal((src.match(/const rated = a\.companies\.filter\(\(c\) => c\.costBasis === 'reported'\);/g) || []).length, 2, 'both renderers filtered');
+});
+
+// Item 5: table heading matches the displayed value (break-even, not cost basis)
+test('company table heading is "Break-even", matching the column content', () => {
+  const html = read('public/index.html');
+  assert.ok(html.includes('<th>Break-even</th>'), 'index.html heading fixed');
+  assert.ok(!html.includes('<th>Cost basis</th><th>Value</th>'), 'mislabeled heading removed');
+  const app = read('public/app.js');
+  assert.ok(app.includes('<th>Break-even</th><th>Value</th>'), 'combined view heading fixed');
+});
+
+// Item 6: RPC automatic failover with manual override
+test('RPC layer rotates endpoints on failure (failover)', () => {
+  const src = read('public/solana.js');
+  assert.ok(src.includes('rpcIndex = (rpcIndex + 1) % RPCS.length'), 'rotation on repeated failure');
+  assert.ok(src.includes('const attempts = RPCS.length * 2;'), 'tries each endpoint');
+  const html = read('public/index.html');
+  assert.ok(html.includes('automatic failover'), 'UI label states failover behavior');
+});
+
+// Item 7: defensible plausibility thresholds — genuine extreme returns survive
+test('plausibility rule keeps genuine extreme returns as reported', () => {
+  assert.equal(classifyCostBasis({ holdings: 10, entryValue: 1000, currentValue: 11000 }).costBasis, 'reported'); // +1000%
+  assert.equal(classifyCostBasis({ holdings: 10, entryValue: 1000, currentValue: 50 }).costBasis, 'reported'); // -95%
+  assert.equal(classifyCostBasis({ holdings: 10, entryValue: 1000, currentValue: 100 }).costBasis, 'reported'); // -90%
+});
+test('plausibility rule flags only internally inconsistent data as partial', () => {
+  assert.equal(classifyCostBasis({ holdings: 1000, entryValue: 5000, currentValue: 0 }).costBasis, 'partial'); // >=99% loss
+  assert.equal(classifyCostBasis({ holdings: 1000, entryValue: 100, currentValue: 500000 }).costBasis, 'partial'); // stub entry <0.1%
+});
+
+// Item 8 spot-check: fresh data honors the schema with the new rule
+test('live snapshot schema intact after corrective pass', () => {
+  const d = JSON.parse(read('public/data/latest.json'));
+  const c = d.assets.solana.totals.coverage;
+  assert.ok(c.reportedCount + c.partialCount + c.unreportedCount <= c.companyCount);
+  assert.ok(d.assets.solana.companies.every((co) => co.costBasis !== 'partial' || co.headroomPct == null));
+});
+
 console.log(`\n== Result: ${passed} passed, ${failed} failed ==\n`);
 if (failed) process.exit(1);
