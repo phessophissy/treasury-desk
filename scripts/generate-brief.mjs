@@ -23,10 +23,17 @@ function readJson(p, fallback) {
   }
 }
 
-const usd = (n) =>
-  n == null ? 'n/a' : `$${Math.abs(n) >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+const usd = (n) => {
+  if (n == null) return 'n/a';
+  const a = Math.abs(n);
+  const s = a >= 1e9 ? (a / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return `${n < 0 ? '\u2212' : ''}$${s}`;
+};
 const pct = (n) => (n == null ? 'n/a' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`);
 const units = (n) => (n == null ? 'n/a' : n.toLocaleString('en-US', { maximumFractionDigits: n < 10 ? 2 : 0 }));
+
+const CAVEAT =
+  'Snapshot deltas reflect changes in CoinGecko-reported holdings between snapshots — not confirmed on-chain transactions. Companies without a reported entry value are unrated on cost basis.';
 
 function buildAssetBrief(now, prev, asset) {
   const a = now.assets[asset];
@@ -60,10 +67,12 @@ function buildAssetBrief(now, prev, asset) {
   }
   deltas.holdingMoves = movers;
   for (const m of movers.slice(0, 5)) {
-    findings.push({
-      kind: 'move',
-      text: `${m.name} ${m.kind === 'sold' ? 'sold' : m.kind === 'bought' ? 'bought' : 'appears holding'} ${units(Math.abs(m.change))} ${a.label}.`,
-    });
+    if (m.kind === 'new') {
+      findings.push({ kind: 'move', text: `${m.name} appears in the snapshot ledger with ${units(Math.abs(m.change))} ${a.label}.` });
+    } else {
+      const verb = m.kind === 'sold' ? 'decreased' : 'increased';
+      findings.push({ kind: 'move', text: `${m.name}: reported holdings ${verb} by ${units(Math.abs(m.change))} ${a.label} since the previous snapshot.` });
+    }
   }
 
   // Insight: who is closest to / furthest from break-even.
@@ -110,7 +119,8 @@ function toMarkdown(briefs, dateIso) {
     lines.push('');
   }
   lines.push(
-    `*Methodology: break-even headroom = current price ÷ (entry value ÷ holdings) − 1. "Underwater" = entry value above market value. Market caps via public reference quotes; unavailable values are shown as n/a.*`
+    `> ${CAVEAT}`,
+    `*Methodology: break-even headroom = 1 − break-even ÷ price. "Underwater" = entry value above market value. Companies with no reported entry value are unrated on cost basis. Market caps via public reference quotes; unavailable values are shown as n/a.*`
   );
   return lines.join('\n');
 }
@@ -136,7 +146,7 @@ function main() {
   const prev = points.length > 1 ? points[points.length - 2] : null;
 
   const briefs = ['solana', 'bitcoin', 'ethereum'].map((a) => buildAssetBrief(latest, prev, a));
-  const payload = { date: latest.t, generatedAt: new Date().toISOString(), briefs, thread: toThread(briefs) };
+  const payload = { date: latest.t, generatedAt: new Date().toISOString(), caveat: CAVEAT, briefs, thread: toThread(briefs) };
 
   const dateKey = latest.t.slice(0, 10);
   writeFileSync(path.join(briefsDir, `${dateKey}.json`), JSON.stringify(payload, null, 2));

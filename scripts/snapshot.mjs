@@ -37,43 +37,61 @@ function round(n, d = 2) {
 
 /** Normalize one treasury payload + price context into company rows. */
 function normalize(treasury, priceUsd, mktCaps) {
+  const totalHoldingsAll = Number(treasury.total_holdings) || 0;
+
   const companies = (treasury.companies || []).map((c) => {
     const holdings = Number(c.total_holdings) || 0;
     const entryValue = Number(c.total_entry_value_usd) || 0;
     const currentValue = Number(c.total_current_value_usd) || 0;
-    const breakeven = holdings > 0 ? entryValue / holdings : null;
+    const breakeven = holdings > 0 && entryValue > 0 ? entryValue / holdings : null;
     const pnl = currentValue - entryValue;
     const pnlPct = entryValue > 0 ? (pnl / entryValue) * 100 : null;
     // Cushion = the price decline the position can absorb before underwater (negative = already underwater)
     const headroom = breakeven && priceUsd ? (1 - breakeven / priceUsd) * 100 : null;
+    // Cost-basis classification — never treat a missing entry value as a zero-cost basis.
+    const costBasis = holdings > 0 ? (entryValue > 0 ? 'verified' : 'unreported') : 'n/a';
     const eqPrice = mktCaps[(c.symbol || '').toLowerCase()] ?? null;
-    const pctOfCompany = eqPrice && c.symbol ? null : null; // filled by caller when shares out unknown
-    const sharesHeldValue = currentValue;
+    const concentrationPct = totalHoldingsAll > 0 ? (holdings / totalHoldingsAll) * 100 : null;
     return {
       name: c.name,
       symbol: c.symbol || null,
       country: c.country || null,
       holdings: round(holdings, 4),
       pctSupply: Number.isFinite(c.percentage_of_total_supply) ? round(c.percentage_of_total_supply, 4) : null,
+      concentrationPct: concentrationPct === null ? null : round(concentrationPct, 3),
       entryValueUsd: round(entryValue, 0),
       currentValueUsd: round(currentValue, 0),
       pnlUsd: round(pnl, 0),
       pnlPct: round(pnlPct, 2),
+      costBasis,
       breakevenPrice: breakeven ? round(breakeven, Number(breakeven < 1 ? 6 : 2)) : null,
       headroomPct: headroom === null ? null : round(headroom, 2),
       equityPriceUsd: eqPrice,
-      heldValueVsEquity: null,
     };
   });
 
+  const verified = companies.filter((c) => c.costBasis === 'verified');
+  const verifiedValue = verified.reduce((s, c) => s + (c.currentValueUsd || 0), 0);
+  const totalValue = Number(treasury.total_value_usd) || 0;
+
   const totals = {
-    holdings: round(Number(treasury.total_holdings) || 0, 4),
-    valueUsd: round(Number(treasury.total_value_usd) || 0, 0),
+    holdings: round(totalHoldingsAll, 4),
+    valueUsd: round(totalValue, 0),
     entryValueUsd: round(companies.reduce((s, c) => s + (c.entryValueUsd || 0), 0), 0),
     supplyDominancePct: Number.isFinite(treasury.market_cap_dominance)
       ? round(treasury.market_cap_dominance, 3)
       : null,
     companyCount: companies.length,
+    coverage: {
+      companyCount: companies.length,
+      verifiedCount: verified.length,
+      unreportedCount: companies.length - verified.length,
+      verifiedHoldingsPct:
+        totalHoldingsAll > 0
+          ? round((verified.reduce((s, c) => s + (c.holdings || 0), 0) / totalHoldingsAll) * 100, 1)
+          : null,
+      valueCoveragePct: totalValue > 0 ? round((verifiedValue / totalValue) * 100, 1) : null,
+    },
   };
   return { companies, totals };
 }

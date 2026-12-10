@@ -106,7 +106,8 @@
 
     <footer class="foot">
       <h3>Methodology</h3>
-      <p><strong>Paper P&L</strong> = current value − total entry value (as reported by CoinGecko's public-treasury endpoint). <strong>Break-even price</strong> = entry value ÷ holdings. <strong>Headroom</strong> = 1 − break-even ÷ price — the price decline a treasury can absorb before underwater; negative means the company is already below its cost basis. <strong>Risk chip</strong> grades the cushion: severe = underwater by more than 25%, thin = under 15% headroom left.</p>
+      <p><strong>Paper P&L</strong> = current value − total entry value (as reported by CoinGecko's public-treasury endpoint). <strong>Break-even price</strong> = entry value ÷ holdings. <strong>Headroom</strong> = 1 − break-even ÷ price — the price decline a treasury can absorb before underwater; negative means the company is already below its cost basis. <strong>Cost-basis status</strong>: <span class="cb cb-verified"></span> verified (entry value reported), <span class="cb cb-unreported"></span> unreported (CoinGecko reports no usable entry value — the position is unrated, never assumed cost-free). <strong>Risk chip</strong>: severe = underwater by more than 20%, underwater = below cost basis, thin cushion = under 15% headroom left.</p>
+      <p>Snapshot deltas reflect changes in CoinGecko-reported holdings between snapshots — not confirmed on-chain transactions.</p>
       <p>Built for the CoinGecko × Superteam Long Tail hackathon. All numbers pulled from the CoinGecko API; no key ever reaches the browser.</p>
     </footer>
   </main>
