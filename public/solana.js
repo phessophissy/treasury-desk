@@ -31,12 +31,12 @@ function detectProvider(timeoutMs = 1500) {
 function humanizeWalletError(e) {
   const msg = String(e?.message || e || '');
   const code = e?.code;
-  if (window.self !== window.top) {
+  if (msg === 'embedded-frame' || window.self !== window.top) {
     return 'This page is embedded in an iframe (e.g. an editor preview pane) — Solana wallets refuse to connect there. Open the site in a real browser tab.';
   }
   if (code === 4001 || /user rejected/i.test(msg)) return 'Connection request rejected in the wallet. Click connect and approve in the popup.';
   if (/access forbidden/i.test(msg)) {
-    return 'Wallet blocked the connection. Fixes: (1) open the site in a real browser tab, not an embedded preview; (2) keep this tab in the foreground while approving; (3) allow popups for this site; (4) unlock your wallet extension and reload.';
+    return 'Wallet blocked the connection. Fixes, in order: (1) open https://deskfortreasury.vercel.app/ in a real browser tab (not an embedded preview); (2) unlock the Phantom extension; (3) in Phantom settings check the site is not on the blocked list; (4) reload this page and keep it in the foreground while approving.';
   }
   if (/pending/i.test(msg) || code === -32002) return 'A connection request is already pending — check your wallet popup.';
   return msg || 'Unknown wallet error';
@@ -98,11 +98,32 @@ export async function initSolana(latest) {
     status.textContent = p ? 'Wallet detected — click connect' : 'Not connected (no wallet detected yet — install one and reload)';
   }
 
-  document.querySelector('#wallet-connect').addEventListener('click', async () => {
+  function walletDiagnostics() {
+  const inIframe = window.self !== window.top;
+  const providers = [];
+  if (window.phantom?.solana) providers.push('Phantom');
+  if (window.solana) providers.push(window.solana.isPhantom ? 'window.solana (Phantom)' : 'window.solana (other wallet)');
+  if (window.solflare) providers.push('Solflare');
+  if (window.backpack) providers.push('Backpack');
+  return {
+    inIframe,
+    protocol: location.protocol,
+    host: location.hostname,
+    providers: providers.length ? providers.join(', ') : 'none detected',
+  };
+}
+
+document.querySelector('#wallet-connect').addEventListener('click', async () => {
     const status = document.querySelector('#wallet-status');
+    status.textContent = 'Detecting wallet…';
     try {
-      const provider = window.phantom?.solana || window.solana;
-      if (!provider) throw new Error('No Solana wallet detected');
+      if (window.self !== window.top) throw new Error('embedded-frame');
+      const provider = await detectProvider();
+      if (!provider) {
+        const d = walletDiagnostics();
+        status.innerHTML = `No Solana wallet detected (page context: ${d.protocol}//${d.host}, providers: ${d.providers}). Install a wallet, make sure the extension is enabled on this site, then reload.`;
+        return;
+      }
       walletProvider = provider;
       const res = await provider.connect();
       const address = res.publicKey.toString();
@@ -112,7 +133,8 @@ export async function initSolana(latest) {
       const wrap = document.querySelector('#wallet-tokens');
       if (wrap) wrap.innerHTML = tokenList(data.tokens);
     } catch (e) {
-      status.textContent = `Connection failed: ${e.message || e}. Install Phantom or any Solana wallet, then retry.`;
+      const d = walletDiagnostics();
+      status.innerHTML = `Connection failed: ${esc(humanizeWalletError(e))} <span style="opacity:.75">(${d.inIframe ? 'embedded frame' : 'top-level tab'}, providers: ${d.providers})</span> <a href="https://phantom.com/download" target="_blank" rel="noopener" style="color:var(--accent2)">Get Phantom ↗</a>`;
     }
   });
 
