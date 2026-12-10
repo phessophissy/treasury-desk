@@ -13,7 +13,7 @@
 
 - `/companies/public_treasury/{solana,bitcoin,ethereum}` — the core dataset (holdings, entry value, current value, % of supply). The SOL endpoint is a genuinely under-used corner of the API.
 - `/simple/price` for live spot context in every snapshot.
-- Snapshots accumulate recurringly (GitHub Actions every 2h) → the "every purchase over time" ledger is built by the tool itself; the history chart is evidence of accumulation.
+- Snapshots accumulate recurringly (GitHub Actions every 30 minutes at :17/:47, plus an external dispatcher every 15 minutes) → the "every purchase over time" ledger is built by the tool itself; the history chart is evidence of accumulation.
 
 ## Differentiation vs. the starter prompt
 

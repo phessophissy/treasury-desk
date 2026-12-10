@@ -385,5 +385,45 @@ test('genuinely empty wallet produces no partial warning', () => {
   assert.equal(tokenPartialWarning(data), '');
 });
 
+console.log('\n== Data integrity guards ==');
+
+// latest.json must be the newest ledger point — never an older rollback.
+test('latest.json equals the newest snapshot point (dashboard reads newest data)', () => {
+  const latest = JSON.parse(read('public/data/latest.json'));
+  const snaps = JSON.parse(read('public/data/snapshots.json'));
+  assert.ok(snaps.points.length >= 2, 'history preserved');
+  const newest = snaps.points[snaps.points.length - 1].t;
+  assert.equal(latest.t, newest, 'latest must be the newest ledger point');
+});
+
+// The Treasury Brief must describe the same snapshot the dashboard renders.
+test('latest Treasury Brief matches the dashboard snapshot timestamp', () => {
+  const latestT = JSON.parse(read('public/data/latest.json')).t;
+  const idx = JSON.parse(read('public/data/briefs/index.json'));
+  const brief = JSON.parse(read(`public/data/briefs/${idx.latest}`));
+  assert.equal(brief.date, latestT, 'brief date == latest snapshot time');
+});
+
+// Pipeline health: data must not be stale (guards silent refresh failures).
+test('snapshot is fresh (< 48h old)', () => {
+  const t = new Date(JSON.parse(read('public/data/latest.json')).t).getTime();
+  const ageHours = (Date.now() - t) / 3600000;
+  assert.ok(ageHours < 48, `snapshot is ${ageHours.toFixed(1)}h old`);
+});
+
+// Rollback guard: the working tree must not carry data older than HEAD.
+// This is the regression that shipped 22:08 data over a 23:00 parent.
+test('data does not roll back vs the previous commit (when git history is available)', () => {
+  let prevRaw;
+  try {
+    prevRaw = execSync('git show HEAD:public/data/latest.json', { cwd: root, stdio: ['pipe', 'pipe', 'pipe'] }).toString();
+  } catch {
+    return; // no git history (fresh clone) — equality guards above still apply
+  }
+  const prevT = JSON.parse(prevRaw).t;
+  const curT = JSON.parse(read('public/data/latest.json')).t;
+  assert.ok(new Date(curT) >= new Date(prevT), `data rolled back: HEAD=${prevT} tree=${curT}`);
+});
+
 console.log(`\n== Result: ${passed} passed, ${failed} failed ==\n`);
 if (failed) process.exit(1);

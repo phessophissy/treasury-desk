@@ -68,9 +68,13 @@ Live URLs (verified):
 - Vercel: https://deskfortreasury.vercel.app/
 - Canonical source: github.com/phessophissy/treasury-desk (public); demo + hosting: github.com/pidrah/treasury-desk-demo → https://deskfortreasury.vercel.app/
 
+### Note on main-repository Actions status
+
+`phessophissy/treasury-desk` currently has an account-level GitHub Actions restriction (billing lock): jobs are queued and fail within ~2 seconds with no steps executed — the "job was not started" signature previously confirmed on this account. This is not a code failure: the identical commit passes CI and deploys Pages on the demo repository (12s green). Once the account's billing is resolved, the same workflows run unchanged; until then, CI/Pages for the project execute on `pidrah/treasury-desk-demo`, which serves the Vercel and Pages deployments.
+
 ### Stricter punctuality: local refresher (recommended)
 
-GitHub's scheduler is best-effort and can delay schedules by many hours (observed: ~12h delays). For a hard 30-minute cadence, run the included watcher on a machine that stays on — it uses the existing `gh` credentials, so no extra secrets:
+GitHub's scheduler is best-effort and can delay schedules by many hours (observed: ~12h delays). A local watcher (30-minute cycles) runs on a machine that stays on — it uses the existing `gh` credentials, so no extra secrets:
 
 ```bash
 nohup bash scripts/watch-refresh.sh > /tmp/td-watch.log 2>&1 &
@@ -80,7 +84,7 @@ Every 30 minutes it pulls the latest data, snapshots, regenerates the brief, and
 
 ### Or: external cron (optional)
 
-GitHub's scheduler is best-effort and can delay schedules by hours (especially on the hour). For hard 30-min cadence, point a free external cron (e.g. cron-job.org) at GitHub's dispatch API:
+GitHub's scheduler is best-effort and can delay schedules by hours (especially on the hour). For hard cadence, an external dispatcher (cron-job.org) is configured against GitHub's dispatch API — verified: its runs return 204 and produce workflow_dispatch refreshes every 15 minutes. To replicate: create a cron job POSTing to the dispatch endpoint with a `repo`+`workflow` PAT stored only in the cron service:
 
 1. Create a PAT with `repo` + `workflow` scopes (store it only in the cron service, never in the repo).
 2. Cron-job.org → new cron → `*/30 * * * *` → POST to:
