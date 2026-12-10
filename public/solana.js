@@ -9,6 +9,39 @@ const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 let walletProvider = null;
 let solPriceUsd = null;
 
+/** Wallet extensions inject asynchronously — poll briefly for a provider. */
+function detectProvider(timeoutMs = 1500) {
+  const found = () => {
+    const p = window.phantom?.solana || window.solana;
+    return p && (p.isPhantom || p.isSolana || typeof p.connect === 'function') ? p : null;
+  };
+  if (found()) return Promise.resolve(found());
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      const p = found();
+      if (p || Date.now() - t0 > timeoutMs) {
+        clearInterval(iv);
+        resolve(p);
+      }
+    }, 150);
+  });
+}
+
+function humanizeWalletError(e) {
+  const msg = String(e?.message || e || '');
+  const code = e?.code;
+  if (window.self !== window.top) {
+    return 'This page is embedded in an iframe (e.g. an editor preview pane) — Solana wallets refuse to connect there. Open the site in a real browser tab.';
+  }
+  if (code === 4001 || /user rejected/i.test(msg)) return 'Connection request rejected in the wallet. Click connect and approve in the popup.';
+  if (/access forbidden/i.test(msg)) {
+    return 'Wallet blocked the connection. Fixes: (1) open the site in a real browser tab, not an embedded preview; (2) keep this tab in the foreground while approving; (3) allow popups for this site; (4) unlock your wallet extension and reload.';
+  }
+  if (/pending/i.test(msg) || code === -32002) return 'A connection request is already pending — check your wallet popup.';
+  return msg || 'Unknown wallet error';
+}
+
 async function rpc(method, params) {
   const res = await fetch(RPC, {
     method: 'POST',
@@ -54,6 +87,16 @@ function tokenList(tokens) {
 
 export async function initSolana(latest) {
   solPriceUsd = latest?.assets?.solana?.priceUsd ?? null;
+
+  // Surface environment problems before the user clicks.
+  const status = document.querySelector('#wallet-status');
+  if (window.self !== window.top) {
+    status.innerHTML =
+      'Embedded preview detected — wallets cannot connect inside an iframe. <a href="' + window.location.href + '" target="_blank" rel="noopener" style="color:var(--accent2)">Open in a new tab ↗</a>';
+  } else {
+    const p = window.phantom?.solana || window.solana;
+    status.textContent = p ? 'Wallet detected — click connect' : 'Not connected (no wallet detected yet — install one and reload)';
+  }
 
   document.querySelector('#wallet-connect').addEventListener('click', async () => {
     const status = document.querySelector('#wallet-status');
