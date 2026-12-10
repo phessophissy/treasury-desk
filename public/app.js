@@ -60,13 +60,15 @@ function renderKpis(a) {
   const aggEntry = a.companies.reduce((s, c) => s + (c.entryValueUsd ?? 0), 0);
   const aggPnlPct = aggEntry > 0 ? (aggPnl / aggEntry) * 100 : null;
   const underwater = a.companies.filter((c) => (c.headroomPct ?? 0) < 0).length;
+  const cov = t.coverage || {};
   const price = a.priceUsd;
   const cards = [
     { label: `${a.label} held`, value: fmtNum(t.holdings), sub: `${t.companyCount} public companies` },
     { label: 'Treasury value', value: fmtUSD(t.valueUsd), sub: `${t.supplyDominancePct ?? '–'}% of total ${a.label} supply` },
     { label: 'Spot price', value: price ? `$${fmtNum(price)}` : '–', sub: 'CoinGecko simple price' },
-    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : ''}${fmtUSD(aggPnl)}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : ''}${aggPnlPct.toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
-    { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked` },
+    { label: 'Cost-basis coverage', value: `${cov.verifiedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has verified entry data` },
+    { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
+    { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked (rated only)` },
   ];
   $('#kpis').innerHTML = cards
     .map((k) => `<div class="kpi"><div class="label">${esc(k.label)}</div><div class="value ${k.cls || ''}">${esc(k.value)}</div><div class="sub">${esc(k.sub)}</div></div>`)
@@ -111,8 +113,11 @@ function renderDonut(a) {
 }
 
 function renderHistory() {
-  const pts = (state.snapshots?.points || []).map((p) => ({ t: p.t, y: p.assets?.[state.asset]?.totals?.valueUsd ?? null }));
-  $('#history-chart').innerHTML = lineChart(pts);
+  const pts = state.snapshots?.points || [];
+  const values = pts.map((p) => ({ t: p.t, y: p.assets?.[state.asset]?.totals?.valueUsd ?? null }));
+  const units = pts.map((p) => ({ t: p.t, y: p.assets?.[state.asset]?.totals?.holdings ?? null }));
+  $('#history-chart').innerHTML = lineChart(values);
+  $('#history-holdings').innerHTML = lineChart(units, '#38bdf8');
 }
 
 function renderHeadroom(a) {
@@ -129,6 +134,7 @@ function renderBrief() {
   }
   box.innerHTML =
     `<h3 style="margin:0 0 4px">${new Date(b.date).toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}</h3>` +
+    `<p class="fn-note" style="margin:0 0 10px">${esc(b.caveat || CAVEAT_TEXT)}</p>` +
     b.briefs
       .map(
         (ab) => `<div class="b-asset"><h3>${ab.label}</h3><p style="margin:2px 0 4px;font-weight:600">${esc(ab.headline)}</p><ul>${ab.findings

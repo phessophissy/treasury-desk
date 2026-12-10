@@ -66,9 +66,11 @@
 
     <section class="panel-grid">
       <div class="panel">
-        <div class="panel-head"><h2>Corporate balance sheet, tracked over time</h2><p class="panel-sub">Aggregate value of public-company holdings, from our own snapshots</p></div>
+        <div class="panel-head"><h2>Corporate balance sheet, tracked over time</h2><p class="panel-sub">Top: USD value of holdings · Bottom: tokens held — the two diverge whenever price moves without a holdings change</p></div>
         <div id="history-chart"></div>
+        <div id="history-holdings" style="margin-top:10px"></div>
         <p class="fn-note" id="fn-history"></p>
+        <p class="fn-note" id="fn-coverage"></p>
       </div>
       <div class="panel">
         <div class="panel-head"><h2>Break-even headroom ranking</h2><p class="panel-sub">Thicker bar = more price cushion before underwater</p></div>
