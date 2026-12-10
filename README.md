@@ -68,7 +68,17 @@ Live URLs (verified):
 - Vercel: https://deskfortreasury.vercel.app/
 - Project home of record: github.com/phessophissy/treasury-desk (private)
 
-### Stricter punctuality: external cron (optional)
+### Stricter punctuality: local refresher (recommended)
+
+GitHub's scheduler is best-effort and can delay schedules by many hours (observed: ~12h delays). For a hard 30-minute cadence, run the included watcher on a machine that stays on — it uses the existing `gh` credentials, so no extra secrets:
+
+```bash
+nohup bash scripts/watch-refresh.sh > /tmp/td-watch.log 2>&1 &
+```
+
+Every 30 minutes it pulls the latest data, snapshots, regenerates the brief, and pushes both remotes. GitHub Actions (every 30 min, off-peak) remains as a backup.
+
+### Or: external cron (optional)
 
 GitHub's scheduler is best-effort and can delay schedules by hours (especially on the hour). For hard 30-min cadence, point a free external cron (e.g. cron-job.org) at GitHub's dispatch API:
 

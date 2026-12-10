@@ -382,7 +382,7 @@ function render() {
     return;
   }
   $('#alert').classList.add('hidden');
-  $('#updated').textContent = `snapshot ${new Date(state.latest.t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}`;
+  $('#updated').textContent = `snapshot ${new Date(state.latest.t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} · refreshed every 30 min`;
 
   // Toggle the SOL view vs the combined BTC & ETH view.
   for (const sel of ['#kpis', '#treasuries', '#history', '#intelligence', '#stress']) {

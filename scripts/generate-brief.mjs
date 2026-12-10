@@ -79,11 +79,11 @@ function buildAssetBrief(now, prev, asset) {
   const withHead = (a?.companies || []).filter((c) => c.headroomPct != null);
   const underwater = withHead.filter((c) => c.headroomPct < 0).sort((x, y) => x.headroomPct - y.headroomPct);
   const thickest = withHead.slice().sort((x, y) => y.headroomPct - x.headroomPct)[0];
+  const deepest = underwater[0];
+  const rallyNeeded =
+    deepest && deepest.breakevenPrice != null && a.priceUsd ? (deepest.breakevenPrice / a.priceUsd - 1) * 100 : null;
 
   if (underwater.length) {
-    const deepest = underwater[0];
-    const rallyNeeded =
-      deepest.breakevenPrice != null && a.priceUsd ? (deepest.breakevenPrice / a.priceUsd - 1) * 100 : null;
     findings.push({
       kind: 'risk',
       text: `${underwater.length} company treasur${underwater.length === 1 ? 'y is' : 'ies are'} underwater on cost basis. Deepest: ${deepest.name} (needs ${rallyNeeded != null ? '+' + rallyNeeded.toFixed(0) : '—'}% rally just to break even).`,
@@ -107,8 +107,6 @@ function buildAssetBrief(now, prev, asset) {
   const rated = withHead.length;
   const unrated = (a?.companies || []).filter((c) => c.costBasis === 'unreported');
   const topUnrated = unrated.slice(0, 3).map((c) => c.name).join(', ');
-  const rallyNeeded =
-    deepest && deepest.breakevenPrice != null && a.priceUsd ? (deepest.breakevenPrice / a.priceUsd - 1) * 100 : null;
 
   const analysis = {
     established: [
