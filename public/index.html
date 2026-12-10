@@ -42,6 +42,7 @@
   <main id="app">
     <section id="alert" class="alert hidden" role="alert"></section>
 
+<div id="combined-view" class="hidden"></div>
     <section class="kpis" id="kpis"></section>
     <span id="overview"></span>
 
@@ -124,8 +125,9 @@
         <h2>Stress test</h2>
         <p class="panel-sub">Simulate a price move and see which treasuries cross their break-even line. Recomputed client-side from the latest snapshot.</p>
       </div>
-      <div class="stress-controls">
-        <input type="range" id="stress-slider" min="10" max="300" value="100" step="1" aria-label="Simulated price as % of spot" />
+      <div class="stress-controls" data-stress-root="solana">
+        <p class="panel-sub">Simulate a price move and see which treasuries cross their break-even line (SOL). Spot at snapshot shown in the KPIs below.</p>
+        <input type="range" class="stress-slider" min="10" max="300" value="100" step="1" aria-label="Simulated price as % of spot" />
         <div class="stress-scenarios">
           <button class="btn btn-ghost" data-scen="-40">-40%</button>
           <button class="btn btn-ghost" data-scen="-20">-20%</button>
@@ -134,23 +136,15 @@
           <button class="btn btn-ghost" data-scen="50">+50%</button>
         </div>
       </div>
-      <div class="kpis" id="stress-kpis"></div>
+      <div class="kpis" data-stress-kpis></div>
       <div class="panel-grid">
         <div class="panel">
           <div class="panel-head"><h2>Biggest P&L swings</h2><p class="panel-sub">Verified cost basis only — unrated companies excluded</p></div>
-          <div class="table-wrap">
-            <table id="stress-movers">
-              <thead><tr><th>Company</th><th>P&L at spot</th><th>P&L at scenario</th><th>Swing</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
+          <div class="table-wrap"><table><thead><tr><th>Company</th><th>P&L at spot</th><th>P&L at scenario</th><th>Swing</th></tr></thead><tbody data-stress-movers></tbody></table></div>
         </div>
-        <div class="panel">
-          <div class="panel-head"><h2>Scenario summary</h2></div>
-          <div id="stress-summary"></div>
-        </div>
+        <div class="panel"><div class="panel-head"><h2>Scenario summary</h2></div><div data-stress-summary></div></div>
       </div>
-      <p class="fn-note" id="fn-stress"></p>
+      <p class="fn-note" data-stress-fn></p>
     </section>
 
     <section class="panel" id="solana">

@@ -25,13 +25,23 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
 - Source: github.com/pidrah/treasury-desk-demo (public demo) · project home: github.com/phessophissy/treasury-desk (private)
 
+## Product structure (SOL-first)
+
+- **SOL treasuries** (primary tab): KPIs, company table, ownership donut, value-vs-holdings history, break-even headroom ranking, Intelligence (concentration + reported changes), stress test.
+- **BTC & ETH** (combined comparison tab): the same metrics for both assets, stacked per asset.
+- **Solana Intelligence**: read-only wallet analytics + address lookup + evidence-gated treasury registry.
+- **Research Studio**: auto-generated Treasury Brief with structured analysis + X thread + PNG stat cards.
+- **Methodology**: formulas, classifications, limitations.
+
 ## Deliverable checklist
 
 - [x] Working tool: dashboard (live JSON pipeline, Actions cron every 30 min)
 - [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` committed after every run
-- [x] README with methodology transparency
-- [ ] Demo video (60–90s: tabs → headroom ranking → brief → card)
-- [x] Deployed: GitHub Pages + Vercel
+- [x] README: setup, methodology, "How Solana is used", hackathon-era feature list
+- [x] `.env.example` (key never committed; server-side only)
+- [x] Deployed: GitHub Pages + Vercel (public demo)
+- [ ] Demo video (60–90s: tabs → headroom ranking → intelligence → stress test → brief → card)
+- [ ] Screenshots (capture after the final UI pass)
 
 ## Key safety
 

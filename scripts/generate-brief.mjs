@@ -101,9 +101,40 @@ function buildAssetBrief(now, prev, asset) {
     findings.push({ kind: 'pnl', text: `Biggest paper gain: ${biggestWinner.name} at +${usd(biggestWinner.pnlUsd)}${biggestWinner.pnlPct != null ? ` (${pct(biggestWinner.pnlPct)})` : ''}.` });
   }
 
+  const byConc = (a?.companies || []).slice().sort((x, y) => (y.concentrationPct ?? 0) - (x.concentrationPct ?? 0));
+  const concentrationTop3 = byConc.slice(0, 3).reduce((s, c) => s + (c.concentrationPct ?? 0), 0);
+  const cov = a?.totals?.coverage || {};
+  const rated = withHead.length;
+  const unrated = (a?.companies || []).filter((c) => c.costBasis === 'unreported');
+  const topUnrated = unrated.slice(0, 3).map((c) => c.name).join(', ');
+  const rallyNeeded =
+    deepest && deepest.breakevenPrice != null && a.priceUsd ? (deepest.breakevenPrice / a.priceUsd - 1) * 100 : null;
+
+  const analysis = {
+    established: [
+      `${a?.totals.companyCount} public companies report ${units(a?.totals.holdings)} ${a?.label} worth ${usd(a?.totals.valueUsd)} — ${a?.totals.supplyDominancePct ?? 'n/a'}% of total supply at the snapshot.`,
+      `${cov.verifiedCount ?? 0} of ${cov.companyCount ?? 0} companies have a verified cost basis, covering ${cov.valueCoveragePct ?? 'n/a'}% of tracked value.`,
+      rated > 0 ? `${underwater.length} of ${rated} rated treasuries sit below cost basis at the current price.` : null,
+    ].filter(Boolean),
+    unknown: [
+      unrated.length
+        ? `${unrated.length} companies (incl. ${topUnrated}${unrated.length > 3 ? '…' : ''}) report no usable entry value — unrated, never assumed cost-free.`
+        : 'All tracked companies report an entry value.',
+      'Differences between snapshots reflect changes in CoinGecko-reported holdings; the transactions behind them are not visible in this dataset.',
+    ],
+    matters: [
+      deepest
+        ? `Most fragile position: ${deepest.name} — needs ${rallyNeeded != null ? '+' + rallyNeeded.toFixed(0) + '%' : 'a large rally'} to break even; the stress test shows who crosses the line first in a drawdown.`
+        : 'No rated company is currently underwater.',
+      concentrationTop3 > 0
+        ? `Ownership is concentrated: the top 3 companies control ${concentrationTop3.toFixed(1)}% of the tracked corporate ${a?.label} universe.`
+        : null,
+    ].filter(Boolean),
+  };
+
   const headline = `Corporate treasuries now hold ${a?.totals.supplyDominancePct ?? 'n/a'}% of ${a?.label} supply — and the break-even map says who blinks first`;
 
-  return { asset, label: a?.label, headline, deltas, findings };
+  return { asset, label: a?.label, headline, deltas, findings, analysis };
 }
 
 function toMarkdown(briefs, dateIso) {
@@ -116,6 +147,14 @@ function toMarkdown(briefs, dateIso) {
   for (const b of briefs) {
     lines.push(`## ${b.label}`, ``, `**${b.headline}**`, ``);
     for (const f of b.findings) lines.push(`- ${f.text}`);
+    if (b.analysis) {
+      lines.push(``, `**What the data establishes**`, ``);
+      for (const f of b.analysis.established) lines.push(`- ${f}`);
+      lines.push(``, `**What remains unknown**`, ``);
+      for (const f of b.analysis.unknown) lines.push(`- ${f}`);
+      lines.push(``, `**Why it matters**`, ``);
+      for (const f of b.analysis.matters) lines.push(`- ${f}`);
+    }
     lines.push('');
   }
   lines.push(

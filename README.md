@@ -77,6 +77,26 @@ GitHub's scheduler is best-effort and can delay schedules by hours (especially o
    `https://api.github.com/repos/OWNER/treasury-desk-demo/actions/workflows/refresh.yml/dispatches`
    with header `Authorization: token YOUR_PAT` and body `{"ref":"main"}`.
 
+## Hackathon development — December 1, 2026 onwards
+
+Built for the CoinGecko × Superteam *Long Tail: Analytics, Data & Media* track. Treasury Desk started as a SOL-first corporate treasury terminal; the following capabilities were developed during the hackathon window:
+
+1. **Treasury Intelligence Engine** — concentration rankings (share of the tracked corporate universe), exposure leaderboards, biggest reported changes, cost-basis coverage scoring.
+2. **Stress-test simulator** — client-side price scenarios (−40% … +50%) showing which rated treasuries cross break-even.
+3. **Solana Intelligence tab** — read-only Phantom/wallet-standard connection, SOL + SPL balances via Solana JSON-RPC, address lookup with Solscan/Explorer evidence links, and an evidence-gated verified treasury registry. No transaction is ever requested; wallet data never leaves the browser.
+4. **Structured Treasury Research** — briefs now separate what the data establishes, what remains unknown, and why it matters.
+5. **Data-integrity layer** — cost-basis classification (verified/unreported/unrated), coverage KPIs, and corrected change language (snapshot deltas ≠ confirmed transactions).
+6. **30-minute self-refreshing pipeline** — GitHub Actions snapshot → data commit → auto-redeploy on both hosts.
+
+These features are separate from and additive to the original dashboard.
+
+## How Solana is used
+
+- **Asset theme**: SOL is the primary asset of the terminal; BTC & ETH live in a secondary comparison tab.
+- **On-chain (Solana Intelligence tab)**: wallet connect via the injected provider (`window.phantom.solana` / wallet-standard), then read-only JSON-RPC against `https://api.mainnet-beta.solana.com` — `getBalance`, `getTokenAccountsByOwner` (SPL token accounts, `Tokenkeg…Q5DA`), and `getSignaturesForAddress` (recent activity). Address lookup links to Solscan and Explorer for independent verification.
+- **Market data**: CoinGecko API — `/companies/public_treasury/{solana,bitcoin,ethereum}` and `/simple/price`.
+- **Registry policy**: a wallet is attributed to a company only with independent evidence (filing, official announcement, on-chain multisig documentation) and a stated confidence level.
+
 ## Architecture
 
 ```
