@@ -3,6 +3,7 @@ import { drawShareCard, downloadCanvas } from './cards.js';
 import { renderIntelligence } from './intelligence.js';
 import { initStress, updateStress, stressShellHtml } from './stress.js';
 import { initSolana } from './solana.js';
+import { pnlCellHtml, riskChip } from './format.js';
 
 // SOL-first asset model: SOL is the primary asset; BTC & ETH share a
 // comparison tab as secondary context.
@@ -45,16 +46,7 @@ function flagFor(country) {
   return String.fromCodePoint(...[...country.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) + ' ';
 }
 
-function riskChip(c) {
-  // Never treat a missing or inconsistent cost basis as a zero-cost position.
-  if (c.costBasis === 'unreported' || c.headroomPct == null) return { cls: 'unrated', label: 'NO COST BASIS' };
-  if (c.costBasis === 'partial') return { cls: 'unrated', label: 'PARTIAL BASIS' };
-  const h = c.headroomPct;
-  if (h < -20) return { cls: 'crit', label: 'SEVERE' };
-  if (h < 0) return { cls: 'high', label: 'UNDERWATER' };
-  if (h < 15) return { cls: 'med', label: 'THIN CUSHION' };
-  return { cls: 'low', label: 'HEALTHY' };
-}
+// riskChip + pnlCellHtml are imported from ./format.js (pure, unit-tested).
 
 function renderTabs() {
   $('#asset-tabs').innerHTML = TABS.map(
@@ -105,7 +97,7 @@ function renderTable(a) {
         <td class="num">${c.pctSupply != null ? c.pctSupply.toFixed(3) + '%' : '–'}</td>
         <td class="num">${c.breakevenPrice != null ? '$' + fmtNum(c.breakevenPrice) : '–'}</td>
         <td class="num">${fmtUSD(c.currentValueUsd)}</td>
-        <td class="num ${c.pnlUsd >= 0 ? 'up' : 'down'}">${c.pnlUsd >= 0 ? '+' : '−'}${fmtUSD(Math.abs(c.pnlUsd))}<br><span style="font-size:11px">${c.pnlPct != null ? (c.pnlPct >= 0 ? '+' : '−') + Math.abs(c.pnlPct).toFixed(1) + '%' : ''}</span></td>
+        ${pnlCellHtml(c)}
         <td class="num ${c.headroomPct >= 0 ? 'up' : 'down'}">${c.headroomPct != null ? (c.headroomPct >= 0 ? '+' : '−') + Math.abs(c.headroomPct).toFixed(1) + '%' : '–'}</td>
         <td><span class="chip ${riskChip(c).cls}">${riskChip(c).label}</span></td>
       </tr>`
@@ -284,7 +276,7 @@ function companyRowsHtml(a) {
         <td class="num">${c.pctSupply != null ? c.pctSupply.toFixed(3) + '%' : '–'}</td>
         <td class="num">${c.breakevenPrice != null ? '$' + fmtNum(c.breakevenPrice) : '–'}</td>
         <td class="num">${fmtUSD(c.currentValueUsd)}</td>
-        <td class="num ${c.pnlUsd >= 0 ? 'up' : 'down'}">${c.pnlUsd >= 0 ? '+' : '−'}${fmtUSD(Math.abs(c.pnlUsd))}<br><span style="font-size:11px">${c.pnlPct != null ? (c.pnlPct >= 0 ? '+' : '−') + Math.abs(c.pnlPct).toFixed(1) + '%' : ''}</span></td>
+        ${pnlCellHtml(c)}
         <td class="num ${c.headroomPct >= 0 ? 'up' : 'down'}">${c.headroomPct != null ? (c.headroomPct >= 0 ? '+' : '−') + Math.abs(c.headroomPct).toFixed(1) + '%' : '–'}</td>
         <td><span class="chip ${riskChip(c).cls}">${riskChip(c).label}</span></td>
       </tr>`

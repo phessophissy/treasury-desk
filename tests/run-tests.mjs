@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { classifyCostBasis, breakEven, headroomPct, aggregatePnl } from '../scripts/lib/costbasis.mjs';
-import { isValidSolanaAddress } from '../public/solana.js';
+import { pnlCellHtml, riskChip } from '../public/format.js';
+import { isValidSolanaAddress, connectWalletStandard, tokenPartialWarning } from '../public/solana.js';
 import { computeStress } from '../public/stress.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -228,7 +229,7 @@ test('token accounts cover both SPL Token and Token-2022 programs', () => {
   const src = read('public/solana.js');
   assert.ok(src.includes("const TOKEN_2022_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'"), 'Token-2022 program id');
   assert.ok(src.includes("rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM }"), 'queried');
-  assert.ok(src.includes('[...(spl.value || []), ...(spl2022.value || [])]'), 'results merged');
+  assert.ok(src.includes('[...(splRes.value || []), ...(spl2022Res.value || [])]'), 'results merged');
 });
 
 // Item 4: aggregate P&L restricted to reported cost basis
@@ -275,6 +276,113 @@ test('live snapshot schema intact after corrective pass', () => {
   const c = d.assets.solana.totals.coverage;
   assert.ok(c.reportedCount + c.partialCount + c.unreportedCount <= c.companyCount);
   assert.ok(d.assets.solana.companies.every((co) => co.costBasis !== 'partial' || co.headroomPct == null));
+});
+
+console.log('\n== Final-audit behavioral regressions ==');
+
+// 1 — Null P&L renders as an em dash, never "+$0".
+test('null P&L renders as em dash (not +$0)', () => {
+  const cell = pnlCellHtml({ pnlUsd: null });
+  assert.ok(cell.includes('—'), 'em dash shown');
+  assert.ok(!cell.includes('+$'), 'no plus sign');
+  assert.ok(!cell.includes('up') && !cell.includes('down'), 'no directional styling on unknown values');
+});
+
+// 2 — Undefined P&L also renders as unknown.
+test('undefined P&L renders as em dash', () => {
+  const cell = pnlCellHtml({ pnlUsd: undefined });
+  assert.ok(cell.includes('—'));
+  const empty = pnlCellHtml({});
+  assert.ok(empty.includes('—'), 'missing field is unknown, not zero');
+});
+
+// 3 — Positive P&L keeps positive formatting.
+test('positive P&L keeps green positive formatting', () => {
+  const cell = pnlCellHtml({ pnlUsd: 5000000, pnlPct: 12.5 });
+  assert.ok(cell.includes('class="num up"'), 'up styling kept');
+  assert.ok(cell.includes('+$5.0M'), 'amount formatted');
+  assert.ok(cell.includes('+12.5%'), 'percentage formatted');
+});
+
+// 4 — Negative P&L keeps negative formatting.
+test('negative P&L keeps red negative formatting', () => {
+  const cell = pnlCellHtml({ pnlUsd: -13430645223, pnlPct: -20.9 });
+  assert.ok(cell.includes('class="num down"'), 'down styling kept');
+  assert.ok(cell.includes('\u2212$13.4B'), 'minus sign used (not hyphen)');
+  assert.ok(cell.includes('\u221220.9%'), 'negative percentage');
+});
+
+// 5 — partial classification reachable and correctly labeled.
+test('partial cost basis → PARTIAL BASIS', () => {
+  const chip = riskChip({ costBasis: 'partial', headroomPct: null });
+  assert.equal(chip.label, 'PARTIAL BASIS');
+  assert.equal(chip.cls, 'unrated');
+});
+
+// 6 — unreported classification.
+test('unreported cost basis → NO COST BASIS', () => {
+  const chip = riskChip({ costBasis: 'unreported', headroomPct: null });
+  assert.equal(chip.label, 'NO COST BASIS');
+});
+
+// 6b — rated positions keep the graded scale.
+test('reported positions keep graded risk labels', () => {
+  assert.equal(riskChip({ costBasis: 'reported', headroomPct: -50 }).label, 'SEVERE');
+  assert.equal(riskChip({ costBasis: 'reported', headroomPct: -5 }).label, 'UNDERWATER');
+  assert.equal(riskChip({ costBasis: 'reported', headroomPct: 10 }).label, 'THIN CUSHION');
+  assert.equal(riskChip({ costBasis: 'reported', headroomPct: 60 }).label, 'HEALTHY');
+});
+
+// 7 — Wallet Standard picks a Solana-compatible account, not blindly the first.
+test('Wallet Standard selects the Solana account (not accounts[0])', async () => {
+  const wallet = {
+    features: {
+      'standard:connect': {
+        connect: async () => ({
+          accounts: [
+            { address: 'ETH_ADDR_first', chains: ['eip155:1'] },
+            { address: 'SOL_ADDR_second', chains: ['solana:mainnet'] },
+          ],
+        }),
+      },
+    },
+  };
+  const addr = await connectWalletStandard(wallet);
+  assert.equal(addr, 'SOL_ADDR_second', 'skips the non-Solana first account');
+});
+
+// 8 — Wallet Standard fails clearly when no Solana account exists.
+test('Wallet Standard rejects wallets without a Solana account', async () => {
+  const wallet = {
+    features: {
+      'standard:connect': {
+        connect: async () => ({ accounts: [{ address: 'ETH_ONLY', chains: ['eip155:1', 'bip122:...'] }] }),
+      },
+    },
+  };
+  await assert.rejects(() => connectWalletStandard(wallet), /no Solana-compatible account/, 'clear error');
+});
+
+// 8b — handles wallets that return no accounts at all.
+test('Wallet Standard handles empty account lists', async () => {
+  const wallet = { features: { 'standard:connect': { connect: async () => ({ accounts: [] }) } } };
+  await assert.rejects(() => connectWalletStandard(wallet), /no accounts/, 'clear error');
+});
+
+// 9 — Token-2022 failures surface as partial results, not silent empties.
+test('failed token query → partial warning (not silent complete)', () => {
+  const warning = tokenPartialWarning({ partial: true, programStatus: { splFailed: false, spl2022Failed: true } });
+  assert.ok(warning.includes('Partial results'), 'warning surfaced');
+  assert.ok(warning.includes('Token-2022'), 'names the failed program');
+  const none = tokenPartialWarning({ partial: false, programStatus: { splFailed: false, spl2022Failed: false } });
+  assert.equal(none, '', 'no warning when queries succeeded');
+  assert.ok(!none.includes('Partial'), 'complete results not flagged');
+});
+
+// 9b — genuine empty balances produce no partial warning.
+test('genuinely empty wallet produces no partial warning', () => {
+  const data = { partial: false, programStatus: { splFailed: false, spl2022Failed: false }, tokens: { value: [] } };
+  assert.equal(tokenPartialWarning(data), '');
 });
 
 console.log(`\n== Result: ${passed} passed, ${failed} failed ==\n`);

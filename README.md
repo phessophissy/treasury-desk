@@ -41,13 +41,13 @@ The dashboard renders the committed JSON, so the first `npm run update` is requi
 
 ## Deploy (recommended: GitHub Pages + Actions)
 
-**Project home of record:** `github.com/phessophissy/treasury-desk` (private).
+**Repositories:** `github.com/phessophissy/treasury-desk` (public, canonical source) — the same code is mirrored to `github.com/pidrah/treasury-desk-demo` (public demo), which is connected to the Vercel deployment at https://deskfortreasury.vercel.app/ and the GitHub Pages mirror. Both repos are updated together; the demo repo exists because it hosts the working Actions/Pages pipeline.
 **Live demo mirror:** `github.com/pidrah/treasury-desk-demo` (public — Pages/CI enabled; hosts `https://pidrah.github.io/treasury-desk-demo/`). The mirror exists because the phessophissy account has a GitHub billing lock (Actions/Pages disabled); once resolved, the home repo takes over with zero code changes.
 
 1. Push to a GitHub repo. `.env` is gitignored — the key never commits.
 2. Add repo secret `CG_API_KEY` (Settings → Secrets and variables → Actions).
 3. Settings → Pages → Source: **GitHub Actions**.
-4. The included workflows refresh data every 30 minutes and redeploy the site. Judges see a live, self-updating dashboard. (Cron runs at :17/:47 deliberately off the congested :00/:30 marks — GitHub heavily delays top-of-the-hour schedules; for stricter punctuality, point an external cron at `workflow_dispatch`, see below.)
+4. The included workflows refresh data every 30 minutes and redeploy the site (GitHub Actions cron at :17/:47; an external cron-job.org dispatcher additionally fires every 15 minutes; a local watcher covers 30-minute cycles). Judges see a live, self-updating dashboard.
 
 ## Deploy to Vercel (static, zero-build)
 
@@ -66,7 +66,7 @@ npx vercel --prod   # first run walks through login; picks up ./vercel.json
 Live URLs (verified):
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
 - Vercel: https://deskfortreasury.vercel.app/
-- Project home of record: github.com/phessophissy/treasury-desk (private)
+- Canonical source: github.com/phessophissy/treasury-desk (public); demo + hosting: github.com/pidrah/treasury-desk-demo → https://deskfortreasury.vercel.app/
 
 ### Stricter punctuality: local refresher (recommended)
 
@@ -95,7 +95,7 @@ Treasury Desk distinguishes three grades of cost-basis data and never fills gaps
 |---|---|---|
 | `reported` | CoinGecko-reported entry value present and internally consistent | Paper P&L, break-even, headroom, stress ratings |
 | `partial` | Entry value present but inconsistent with the position (P&L beyond plausible bounds) | Holdings and current value only — risk metrics suppressed |
-| `unreported` | No usable entry value reported | Holdings and current value only — position is **unrated**, never treated as cost-free |
+| `unreported` | No usable entry value reported | Holdings and current value only — shown as an unrated "NO COST BASIS" state, never treated as cost-free |
 | `n/a` | No holdings | — |
 
 Entry values are **CoinGecko-reported, not independently verified**. Snapshot-to-snapshot deltas are changes in *reported holdings*, not confirmed on-chain transactions. Every dashboard, brief and stress test applies these rules, and every report carries provenance (source endpoints, snapshot timestamp, coverage, methodology, limitations).
@@ -108,7 +108,7 @@ Built for the CoinGecko × Superteam *Long Tail: Analytics, Data & Media* track.
 2. **Stress-test simulator** — client-side price scenarios (−40% … +50%) showing which rated treasuries cross break-even.
 3. **Solana Intelligence tab** — read-only Phantom/wallet-standard connection, SOL + SPL balances via Solana JSON-RPC, address lookup with Solscan/Explorer evidence links, and an evidence-gated verified treasury registry. No transaction is ever requested; wallet data never leaves the browser.
 4. **Structured Treasury Research** — briefs now separate what the data establishes, what remains unknown, and why it matters.
-5. **Data-integrity layer** — cost-basis classification (verified/unreported/unrated), coverage KPIs, and corrected change language (snapshot deltas ≠ confirmed transactions).
+5. **Data-integrity layer** — cost-basis classification (reported / partial / unreported / n-a), coverage KPIs, and corrected change language (snapshot deltas ≠ confirmed transactions).
 6. **30-minute self-refreshing pipeline** — GitHub Actions snapshot → data commit → auto-redeploy on both hosts.
 
 These features are separate from and additive to the original dashboard.
@@ -123,7 +123,7 @@ These features are separate from and additive to the original dashboard.
 ## Testing
 
 ```bash
-npm test     # 32 checks: escaping, cost-basis classification + plausibility
+npm test     # 44 checks: escaping, cost-basis classification + plausibility
              # rule, math, stress scenarios, address validation, Wallet Standard
              # wiring, Token-2022 coverage, RPC failover, aggregate-P&L filtering,
              # heading correctness, Jupiter V2 wiring, artifact integrity
@@ -142,7 +142,7 @@ public/                     # vanilla JS SPA, dependency-free SVG charts + canva
 
 ## Methodology
 
-- Paper P&L = current value − total entry value (CoinGecko public-treasury figures).
+- Paper P&L = current value − total entry value (CoinGecko public-treasury figures; reported, not independently verified).
 - Break-even price = entry value ÷ holdings.
-- Headroom = current price ÷ break-even − 1; negative = underwater.
+- Headroom = **1 − (break-even price ÷ current spot price)** — the percentage decline in the current market price the position could absorb before reaching its reported break-even price. Negative = already below break-even (underwater).
 - All figures pulled from the CoinGecko API at snapshot time. No fabricated data; each JSON is timestamped.

@@ -133,17 +133,49 @@ async function resolveTokenMeta(mints) {
 }
 
 async function fetchWalletData(address) {
-  const [balance, spl, spl2022, sigs] = await Promise.all([
+  let splFailed = false;
+  let spl2022Failed = false;
+  const [balance, splRes, spl2022Res, sigs] = await Promise.all([
     rpc('getBalance', [address]),
-    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed' }]),
-    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM }, { encoding: 'jsonParsed' }]).catch(() => ({ value: [] })),
+    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_PROGRAM }, { encoding: 'jsonParsed' }]).catch(() => {
+      splFailed = true;
+      return { value: [] };
+    }),
+    rpc('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM }, { encoding: 'jsonParsed' }]).catch(() => {
+      spl2022Failed = true;
+      return { value: [] };
+    }),
     rpc('getSignaturesForAddress', [address, { limit: 5 }]).catch(() => null),
   ]);
   // Merge classic SPL Token and Token-2022 accounts.
-  const tokens = { value: [...(spl.value || []), ...(spl2022.value || [])] };
+  const tokens = { value: [...(splRes.value || []), ...(spl2022Res.value || [])] };
   const mints = tokens.value.map((t) => t.account.data.parsed.info.mint);
   const meta = mints.length ? await resolveTokenMeta(mints) : {};
-  return { sol: balance.value / 1e9, tokens, sigs, meta };
+  return {
+    sol: balance.value / 1e9,
+    tokens,
+    sigs,
+    meta,
+    // Partial-data flag: failed queries must never look like an empty wallet.
+    partial: splFailed || spl2022Failed,
+    programStatus: { splFailed, spl2022Failed },
+  };
+}
+
+/** User-facing warning when a token-program query failed (data is incomplete). */
+export function tokenPartialWarning(data) {
+  if (!data?.partial) return '';
+  const which = [
+    data.programStatus?.splFailed ? 'classic SPL Token' : null,
+    data.programStatus?.spl2022Failed ? 'Token-2022' : null,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+  return (
+    '<p class="fn-note" style="color:var(--warn)">⚠ Partial results: the ' +
+    (which || 'token') +
+    ' query failed after RPC retries and failover. Balances below may be incomplete — refresh or switch the RPC endpoint.</p>'
+  );
 }
 
 function walletKpis(data) {
@@ -265,13 +297,25 @@ function detectLegacyProvider(timeoutMs = 1500) {
 }
 
 /** standard:connect → first Solana account address. */
-async function connectWalletStandard(wallet) {
+const SOLANA_CHAINS = ['solana:mainnet', 'solana:devnet', 'solana:testnet'];
+
+/**
+ * standard:connect → the first account that declares a Solana chain.
+ * Multichain wallets can return non-Solana accounts first; those must not be
+ * used for Solana data. Read-only: no signing is requested or performed.
+ */
+export async function connectWalletStandard(wallet) {
   const connectFeature = wallet.features['standard:connect'];
   if (!connectFeature) throw new Error('wallet does not support standard:connect');
   const result = await connectFeature.connect();
-  const account = result?.accounts?.[0];
-  if (!account?.address) throw new Error('no Solana account returned');
-  return account.address;
+  const accounts = result?.accounts || [];
+  if (!accounts.length) throw new Error('wallet returned no accounts');
+  const solAccount = accounts.find((a) => Array.isArray(a.chains) && a.chains.some((c) => typeof c === 'string' && c.startsWith('solana:')));
+  if (!solAccount) {
+    const chains = accounts.flatMap((a) => a.chains || []).join(', ') || 'none';
+    throw new Error(`no Solana-compatible account found (connected accounts support: ${chains})`);
+  }
+  return solAccount.address;
 }
 
 function renderRpcSelector() {
@@ -330,7 +374,7 @@ export async function initSolana(latest) {
       status.textContent = `Connected: ${address} (read-only, ${via})`;
       const data = await fetchWalletData(address);
       walletKpis(data);
-      document.querySelector('#wallet-tokens').innerHTML = tokenTable(data.tokens, data.meta);
+      document.querySelector('#wallet-tokens').innerHTML = tokenPartialWarning(data) + tokenTable(data.tokens, data.meta);
       document.querySelector('#wallet-txs').innerHTML = txList(data.sigs, address);
     } catch (e) {
       const d = walletDiagnostics();
@@ -356,6 +400,7 @@ export async function initSolana(latest) {
       out.innerHTML =
         `<div class="kpis"><div class="kpi"><div class="label">SOL balance</div><div class="value">${data.sol.toLocaleString('en-US', { maximumFractionDigits: 4 })}</div><div class="sub">${solUsd != null ? '\u2248 $' + solUsd.toLocaleString('en-US', { maximumFractionDigits: 2 }) : ''}</div></div>` +
         `<div class="kpi"><div class="label">SPL accounts</div><div class="value">${data.tokens.value.length}</div><div class="sub">token accounts</div></div></div>` +
+        tokenPartialWarning(data) +
         tokenTable(data.tokens, data.meta) +
         txList(data.sigs, addr) +
         `<p class="fn-note">Verify independently: <a href="https://solscan.io/account/${esc(addr)}" target="_blank" rel="noopener" style="color:var(--accent2)">Solscan ↗</a> · <a href="https://explorer.solana.com/address/${esc(addr)}" target="_blank" rel="noopener" style="color:var(--accent2)">Explorer ↗</a></p>`;

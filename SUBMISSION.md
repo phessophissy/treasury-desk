@@ -23,7 +23,7 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 
 - Vercel: https://deskfortreasury.vercel.app/
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
-- Source: github.com/pidrah/treasury-desk-demo (public demo) · project home: github.com/phessophissy/treasury-desk (private)
+- Canonical source: github.com/phessophissy/treasury-desk (public) · demo + hosting: github.com/pidrah/treasury-desk-demo → https://deskfortreasury.vercel.app/
 
 ## Product structure (SOL-first)
 
@@ -35,12 +35,12 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 
 ## Deliverable checklist
 
-- [x] Working tool: dashboard (live JSON pipeline, Actions cron every 30 min + local watcher)
+- [x] Working tool: dashboard (live JSON pipeline — GitHub Actions cron every 30 min, external cron-job.org dispatch every 15 min, local watcher every 30 min)
 - [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` (provenance + structured analysis) committed after every run
 - [x] README: setup, methodology, data-integrity model, "How Solana is used", hackathon-era feature list, testing
 - [x] `.env.example` (key never committed; server-side only)
 - [x] Deployed: GitHub Pages + Vercel (public demo)
-- [x] Automated tests: `npm test` — 23/23 passing (escaping, classification, stress math, validation, artifacts)
+- [x] Automated tests: `npm test` — 44/44 passing (escaping, cost-basis classification + plausibility rule, null-safe financial display, stress math, address validation, Wallet Standard account selection, Token-2022 partial-result surfacing, artifact integrity). Note: these are static/logic tests — they do not replace browser, wallet-extension, RPC or external-API integration testing.
 - [x] Data integrity: reported / partial / unreported cost-basis model; unrated positions excluded from risk metrics
 - [ ] Demo video (60–90s: tabs → headroom ranking → intelligence → stress test → brief → card)
 - [ ] Screenshots (capture after the final UI pass)
