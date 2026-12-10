@@ -35,11 +35,13 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 
 ## Deliverable checklist
 
-- [x] Working tool: dashboard (live JSON pipeline, Actions cron every 30 min)
-- [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` committed after every run
-- [x] README: setup, methodology, "How Solana is used", hackathon-era feature list
+- [x] Working tool: dashboard (live JSON pipeline, Actions cron every 30 min + local watcher)
+- [x] Sample output: `public/data/briefs/YYYY-MM-DD.md` (provenance + structured analysis) committed after every run
+- [x] README: setup, methodology, data-integrity model, "How Solana is used", hackathon-era feature list, testing
 - [x] `.env.example` (key never committed; server-side only)
 - [x] Deployed: GitHub Pages + Vercel (public demo)
+- [x] Automated tests: `npm test` — 23/23 passing (escaping, classification, stress math, validation, artifacts)
+- [x] Data integrity: reported / partial / unreported cost-basis model; unrated positions excluded from risk metrics
 - [ ] Demo video (60–90s: tabs → headroom ranking → intelligence → stress test → brief → card)
 - [ ] Screenshots (capture after the final UI pass)
 

@@ -15,7 +15,15 @@ window.__tdAsset = 'solana';
 const CAVEAT_TEXT = 'Snapshot deltas reflect changes in CoinGecko-reported holdings between snapshots — not confirmed on-chain transactions. Companies without a reported entry value are unrated on cost basis.';
 
 const $ = (sel) => document.querySelector(sel);
-const esc = (s) => String(s ?? '').replaceAll(/&/g, '&').replaceAll(/</g, '<').replaceAll(/>/g, '>').replaceAll(/"/g, '"');
+// HTML-escape for any value interpolated into innerHTML. Entities are built
+// from \u escapes so the source contains no literal entity strings.
+const esc = (s) =>
+  String(s ?? '')
+    .replaceAll('\u0026', '\u0026amp;')
+    .replaceAll('\u003c', '\u0026lt;')
+    .replaceAll('\u003e', '\u0026gt;')
+    .replaceAll('\u0022', '\u0026quot;')
+    .replaceAll('\u0027', '\u0026#39;');
 
 async function load() {
   const [latest, snaps, briefIdx] = await Promise.all([
@@ -38,8 +46,9 @@ function flagFor(country) {
 }
 
 function riskChip(c) {
-  // Never treat a missing cost basis as a zero-cost position.
-  if (c.costBasis !== 'verified' || c.headroomPct == null) return { cls: 'unrated', label: 'NO COST BASIS' };
+  // Never treat a missing or inconsistent cost basis as a zero-cost position.
+  if (c.costBasis === 'unreported' || c.headroomPct == null) return { cls: 'unrated', label: 'NO COST BASIS' };
+  if (c.costBasis === 'partial') return { cls: 'unrated', label: 'PARTIAL BASIS' };
   const h = c.headroomPct;
   if (h < -20) return { cls: 'crit', label: 'SEVERE' };
   if (h < 0) return { cls: 'high', label: 'UNDERWATER' };
@@ -71,7 +80,7 @@ function renderKpis(a) {
     { label: `${a.label} held`, value: fmtNum(t.holdings), sub: `${t.companyCount} public companies` },
     { label: 'Treasury value', value: fmtUSD(t.valueUsd), sub: `${t.supplyDominancePct ?? '–'}% of total ${a.label} supply` },
     { label: 'Spot price', value: price ? `$${fmtNum(price)}` : '–', sub: 'CoinGecko simple price' },
-    { label: 'Cost-basis coverage', value: `${cov.verifiedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has verified entry data` },
+    { label: 'Cost-basis coverage', value: `${cov.reportedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has a usable entry value` },
     { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
     { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked (rated only)` },
   ];
@@ -90,7 +99,7 @@ function renderTable(a) {
     .map(
       (c, i) => `<tr>
         <td class="num">${i + 1}</td>
-        <td><span class="company-name">${flagFor(c.country)}${esc(c.name)}</span><span class="company-sym">${esc(c.symbol || '')}</span><span class="cb cb-${c.costBasis}" title="${c.costBasis === 'verified' ? 'Verified cost basis: entry value reported by CoinGecko' : 'Unreported cost basis: no usable entry value — unrated'}"></span></td>
+        <td><span class="company-name">${flagFor(c.country)}${esc(c.name)}</span><span class="company-sym">${esc(c.symbol || '')}</span><span class="cb cb-${c.costBasis}" title="${c.costBasis === 'reported' ? 'Reported cost basis: entry value present in CoinGecko data (reported, not independently verified)' : c.costBasis === 'partial' ? 'Partial cost basis: reported entry value inconsistent with the position — risk metrics suppressed' : 'Unreported cost basis: no usable entry value — unrated'}"></span></td>
         <td class="num">${fmtNum(c.holdings)}</td>
         <td class="num">${c.pctSupply != null ? c.pctSupply.toFixed(3) + '%' : '–'}</td>
         <td class="num">${c.breakevenPrice != null ? '$' + fmtNum(c.breakevenPrice) : '–'}</td>
@@ -138,11 +147,11 @@ function renderFootnotes(a) {
     const el = document.querySelector(sel);
     if (el) el.textContent = text;
   };
-  set('#fn-table', `Source: CoinGecko API — public-company treasury holdings, snapshot of ${t}. Dot markers: green = verified cost basis, grey = unreported (unrated). Snapshot deltas reflect reported holdings, not confirmed transactions.`);
+  set('#fn-table', `Source: CoinGecko API — public-company treasury holdings, snapshot of ${t}. Dot markers: green = reported cost basis, amber = partial (inconsistent entry data), grey = unreported (unrated). Snapshot deltas reflect reported holdings, not confirmed transactions.`);
   set('#fn-donut', `Share of ${fmtNum(a.totals.holdings)} ${a.label} across ${a.companies.length} public-company treasuries (CoinGecko public-treasury endpoint). Concentration = share of the tracked corporate ${a.label} universe.`);
   set('#fn-history', `Top: total USD value of holdings. Bottom: total tokens held — the two diverge whenever price moves without a holdings change. Source: Treasury Desk snapshot ledger — ${pts.length} snapshots, first from ${pts.length ? new Date(pts[0].t).toLocaleDateString('en-US') : '–'}, refreshed every 30 minutes via GitHub Actions.`);
   set('#fn-headroom', `Headroom = 1 − break-even ÷ spot price. Negative = below cost basis. Spot at snapshot: $${fmtNum(a.priceUsd)}. Companies with unreported entry values are excluded, not zero-rated.`);
-  set('#fn-coverage', `Cost-basis coverage: ${cov.verifiedCount ?? 0} of ${cov.companyCount ?? 0} companies report a usable entry value — ${cov.verifiedHoldingsPct ?? '–'}% of tracked holdings, ${cov.valueCoveragePct ?? '–'}% of tracked value. The remainder are unrated, never assumed cost-free.`);
+  set('#fn-coverage', `Cost-basis coverage: ${cov.reportedCount ?? 0} reported, ${cov.partialCount ?? 0} partial, ${cov.unreportedCount ?? 0} unreported of ${cov.companyCount ?? 0} companies — ${cov.reportedHoldingsPct ?? '–'}% of tracked holdings, ${cov.valueCoveragePct ?? '–'}% of tracked value. The remainder are unrated, never assumed cost-free.`);
 }
 
 function renderBrief() {
@@ -253,7 +262,7 @@ function renderKpiCardsInto(root, a) {
     { label: `${a.label} held`, value: fmtNum(t.holdings), sub: `${t.companyCount} public companies` },
     { label: 'Treasury value', value: fmtUSD(t.valueUsd), sub: `${t.supplyDominancePct ?? '–'}% of total ${a.label} supply` },
     { label: 'Top-3 concentration', value: `${top3Share.toFixed(1)}%`, sub: `of tracked corporate ${a.label}` },
-    { label: 'Cost-basis coverage', value: `${cov.verifiedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value verified` },
+    { label: 'Cost-basis coverage', value: `${cov.reportedCount ?? 0}/${cov.companyCount ?? 0}`, sub: `${cov.valueCoveragePct ?? '–'}% of tracked value has a usable entry value` },
     { label: 'Aggregate paper P&L', value: `${aggPnl >= 0 ? '+' : '−'}${fmtUSD(Math.abs(aggPnl))}`, sub: aggPnlPct == null ? '' : `${aggPnlPct >= 0 ? '+' : '−'}${Math.abs(aggPnlPct).toFixed(1)}% vs cost basis`, cls: aggPnl >= 0 ? 'up' : 'down' },
     { label: 'Underwater treasuries', value: String(underwater), sub: `of ${a.companies.length} tracked (rated only)` },
   ];
@@ -268,7 +277,7 @@ function companyRowsHtml(a) {
     .map(
       (c, i) => `<tr>
         <td class="num">${i + 1}</td>
-        <td><span class="company-name">${flagFor(c.country)}${esc(c.name)}</span><span class="company-sym">${esc(c.symbol || '')}</span><span class="cb cb-${c.costBasis}" title="${c.costBasis === 'verified' ? 'Verified cost basis: entry value reported by CoinGecko' : 'Unreported cost basis: no usable entry value — unrated'}"></span></td>
+        <td><span class="company-name">${flagFor(c.country)}${esc(c.name)}</span><span class="company-sym">${esc(c.symbol || '')}</span><span class="cb cb-${c.costBasis}" title="${c.costBasis === 'reported' ? 'Reported cost basis: entry value present in CoinGecko data (reported, not independently verified)' : c.costBasis === 'partial' ? 'Partial cost basis: reported entry value inconsistent with the position — risk metrics suppressed' : 'Unreported cost basis: no usable entry value — unrated'}"></span></td>
         <td class="num">${fmtNum(c.holdings)}</td>
         <td class="num">${c.pctSupply != null ? c.pctSupply.toFixed(3) + '%' : '–'}</td>
         <td class="num">${c.breakevenPrice != null ? '$' + fmtNum(c.breakevenPrice) : '–'}</td>
@@ -347,7 +356,7 @@ function renderCombined() {
       .slice(0, 5)
       .map(
         (c, i) =>
-          `<tr><td class="num">${i + 1}</td><td>${flagFor(c.country)}${esc(c.name)}</td><td class="num">${(c.concentrationPct ?? 0).toFixed(2)}%</td><td>${c.costBasis === 'verified' ? 'verified' : 'unrated'}</td></tr>`
+          `<tr><td class="num">${i + 1}</td><td>${flagFor(c.country)}${esc(c.name)}</td><td class="num">${(c.concentrationPct ?? 0).toFixed(2)}%</td><td>${c.costBasis}</td></tr>`
       );
     const rest = a.companies.slice(5).reduce((s, c) => s + (c.holdings ?? 0), 0);
     const items = [...a.companies.slice(0, 6).map((c) => ({ label: c.name, value: c.holdings ?? 0 }))];
@@ -362,10 +371,10 @@ function renderCombined() {
     root.querySelector('[data-conc]').innerHTML = top.join('');
     const cov = a.totals.coverage || {};
     const t = new Date(state.latest.t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-    root.querySelector('[data-fn-table]').textContent = `Source: CoinGecko API — public-company treasury holdings, snapshot of ${t}. Dot markers: green = verified cost basis, grey = unreported (unrated).`;
+    root.querySelector('[data-fn-table]').textContent = `Source: CoinGecko API — public-company treasury holdings, snapshot of ${t}. Dot markers: green = reported cost basis, amber = partial (inconsistent entry data), grey = unreported (unrated).`;
     root.querySelector('[data-fn-donut]').textContent = `Share of ${fmtNum(a.totals.holdings)} ${a.label} across ${a.companies.length} public-company treasuries (CoinGecko public-treasury endpoint).`;
     root.querySelector('[data-fn-history]').textContent = `Top: USD value of holdings. Bottom: tokens held. Source: Treasury Desk snapshot ledger (${pts.length} snapshots, refreshed every 30 minutes). Headroom = 1 − break-even ÷ spot; spot $${fmtNum(a.priceUsd)}.`;
-    root.querySelector('[data-fn-conc]').textContent = `Cost-basis coverage: ${cov.verifiedCount ?? 0} of ${cov.companyCount ?? 0} companies (${cov.valueCoveragePct ?? '–'}% of tracked value). Remainder unrated, never assumed cost-free.`;
+    root.querySelector('[data-fn-conc]').textContent = `Cost-basis coverage: ${cov.reportedCount ?? 0} reported of ${cov.companyCount ?? 0} companies (${cov.valueCoveragePct ?? '–'}% of tracked value). Remainder partial or unreported — excluded from risk metrics, never assumed cost-free.`;
     root.querySelector('[data-stress-root]').innerHTML = stressShellHtml(id, a);
     updateStress(id, root.querySelector('[data-stress-root]'));
   }

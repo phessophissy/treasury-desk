@@ -3,7 +3,13 @@
 // their own controls via stressShellHtml / updateStress.
 
 let latestRef = null;
-const esc = (s) => String(s ?? '').replaceAll(/&/g, '&').replaceAll(/</g, '<').replaceAll(/>/g, '>').replaceAll(/"/g, '"');
+const esc = (s) =>
+  String(s ?? '')
+    .replaceAll('\u0026', '\u0026amp;')
+    .replaceAll('\u003c', '\u0026lt;')
+    .replaceAll('\u003e', '\u0026gt;')
+    .replaceAll('\u0022', '\u0026quot;')
+    .replaceAll('\u0027', '\u0026#39;');
 const fmtUSD = (n) =>
   n == null ? '–' : `${n < 0 ? '−' : ''}$${Math.abs(n) >= 1e9 ? (Math.abs(n) / 1e9).toFixed(1) + 'B' : Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(1) + 'M' : Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 const fmtNum = (n) => (n == null ? '–' : n.toLocaleString('en-US', { maximumFractionDigits: n < 10 ? 2 : 0 }));
@@ -49,12 +55,46 @@ export function stressShellHtml(assetId, a) {
       <div class="kpis" data-stress-kpis></div>
       <div class="panel-grid">
         <div class="panel">
-          <div class="panel-head"><h2>Biggest P&L swings</h2><p class="panel-sub">Verified cost basis only — unrated companies excluded</p></div>
+          <div class="panel-head"><h2>Biggest P&L swings</h2><p class="panel-sub">Reported cost basis only — partial/unreported positions excluded</p></div>
           <div class="table-wrap"><table><thead><tr><th>Company</th><th>P&L at spot</th><th>P&L at scenario</th><th>Swing</th></tr></thead><tbody data-stress-movers></tbody></table></div>
         </div>
         <div class="panel"><div class="panel-head"><h2>Scenario summary</h2></div><div data-stress-summary></div></div>
       </div>
       <p class="fn-note" data-stress-fn></p>`;
+}
+
+/**
+ * Pure stress computation — shared by the UI and the test suite.
+ * Only positions with a reported (usable) cost basis are rated.
+ */
+export function computeStress(companies, spot, simPrice, label) {
+  const rated = companies.filter((c) => c.costBasis === 'reported');
+  const rows = rated.map((c) => {
+    const simValue = (c.holdings ?? 0) * simPrice;
+    const simPnl = simValue - (c.entryValueUsd ?? 0);
+    const spotPnl = c.pnlUsd ?? 0;
+    const simHeadroom = c.breakevenPrice ? (1 - c.breakevenPrice / simPrice) * 100 : null;
+    return { ...c, simValue, simPnl, spotPnl, swing: simPnl - spotPnl, simHeadroom };
+  });
+  const underwaterSpot = rows.filter((r) => r.headroomPct < 0).length;
+  const underwaterSim = rows.filter((r) => r.simHeadroom < 0).length;
+  const flips = rows.filter((r) => Math.sign(r.headroomPct) !== Math.sign(r.simHeadroom));
+  const holdingsSum = rated.reduce((s, c) => s + (c.holdings ?? 0), 0);
+  return {
+    label,
+    spot,
+    simPrice,
+    rows,
+    ratedCount: rows.length,
+    excludedCount: companies.length - rows.length,
+    underwaterSpot,
+    underwaterSim,
+    flips,
+    simTotal: holdingsSum * simPrice,
+    curTotal: rated.reduce((s, c) => s + (c.currentValueUsd ?? 0), 0),
+    aggSpot: rows.reduce((s, r) => s + r.spotPnl, 0),
+    aggSim: rows.reduce((s, r) => s + r.simPnl, 0),
+  };
 }
 
 export function updateStress(assetId, root) {
@@ -65,23 +105,9 @@ export function updateStress(assetId, root) {
   if (!slider) return;
   const pct = Number(slider.value) / 100;
   const simPrice = spot * pct;
+  const { rows, underwaterSpot, underwaterSim, flips, simTotal, curTotal, aggSpot, aggSim, ratedCount } =
+    computeStress(a.companies, spot, simPrice, a.label);
 
-  const rated = a.companies.filter((c) => c.costBasis === 'verified');
-  const rows = rated.map((c) => {
-    const simValue = (c.holdings ?? 0) * simPrice;
-    const simPnl = simValue - (c.entryValueUsd ?? 0);
-    const spotPnl = c.pnlUsd ?? 0;
-    const simHeadroom = c.breakevenPrice ? (1 - c.breakevenPrice / simPrice) * 100 : null;
-    return { ...c, simValue, simPnl, spotPnl, swing: simPnl - spotPnl, simHeadroom };
-  });
-
-  const underwaterSpot = rows.filter((r) => r.headroomPct < 0).length;
-  const underwaterSim = rows.filter((r) => r.simHeadroom < 0).length;
-  const flips = rows.filter((r) => Math.sign(r.headroomPct) !== Math.sign(r.simHeadroom));
-  const simTotal = rated.reduce((s, c) => s + (c.holdings ?? 0), 0) * simPrice;
-  const curTotal = rated.reduce((s, c) => s + (c.currentValueUsd ?? 0), 0);
-  const aggSpot = rows.reduce((s, r) => s + r.spotPnl, 0);
-  const aggSim = rows.reduce((s, r) => s + r.simPnl, 0);
 
   const kpis = root.querySelector('[data-stress-kpis]');
   if (kpis)

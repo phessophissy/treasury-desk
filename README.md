@@ -87,6 +87,19 @@ GitHub's scheduler is best-effort and can delay schedules by hours (especially o
    `https://api.github.com/repos/OWNER/treasury-desk-demo/actions/workflows/refresh.yml/dispatches`
    with header `Authorization: token YOUR_PAT` and body `{"ref":"main"}`.
 
+## Data integrity & cost-basis model
+
+Treasury Desk distinguishes three grades of cost-basis data and never fills gaps with assumptions:
+
+| Classification | Meaning | Metrics computed |
+|---|---|---|
+| `reported` | CoinGecko-reported entry value present and internally consistent | Paper P&L, break-even, headroom, stress ratings |
+| `partial` | Entry value present but inconsistent with the position (P&L beyond plausible bounds) | Holdings and current value only — risk metrics suppressed |
+| `unreported` | No usable entry value reported | Holdings and current value only — position is **unrated**, never treated as cost-free |
+| `n/a` | No holdings | — |
+
+Entry values are **CoinGecko-reported, not independently verified**. Snapshot-to-snapshot deltas are changes in *reported holdings*, not confirmed on-chain transactions. Every dashboard, brief and stress test applies these rules, and every report carries provenance (source endpoints, snapshot timestamp, coverage, methodology, limitations).
+
 ## Hackathon development — December 1, 2026 onwards
 
 Built for the CoinGecko × Superteam *Long Tail: Analytics, Data & Media* track. Treasury Desk started as a SOL-first corporate treasury terminal; the following capabilities were developed during the hackathon window:
@@ -103,9 +116,17 @@ These features are separate from and additive to the original dashboard.
 ## How Solana is used
 
 - **Asset theme**: SOL is the primary asset of the terminal; BTC & ETH live in a secondary comparison tab.
-- **On-chain (Solana Intelligence tab)**: wallet connect via the injected provider (`window.phantom.solana` / wallet-standard), then read-only JSON-RPC against `https://api.mainnet-beta.solana.com` — `getBalance`, `getTokenAccountsByOwner` (SPL token accounts, `Tokenkeg…Q5DA`), and `getSignaturesForAddress` (recent activity). Address lookup links to Solscan and Explorer for independent verification.
+- **On-chain (Solana Intelligence tab)**: wallet connect via the injected provider (`window.phantom.solana` / wallet-standard), then read-only JSON-RPC — `getBalance`, `getTokenAccountsByOwner` (SPL token accounts, `Tokenkeg…Q5DA`), and `getSignaturesForAddress` (recent transactions with dates, status and Solscan/Explorer links). SPL symbols/names are resolved from mint addresses via Jupiter's public token list. The RPC endpoint is user-selectable (public endpoints only, stored in `localStorage`; no credentials involved). Addresses are validated (base58, 32–44 chars) before querying. No transaction is ever requested.
 - **Market data**: CoinGecko API — `/companies/public_treasury/{solana,bitcoin,ethereum}` and `/simple/price`.
-- **Registry policy**: a wallet is attributed to a company only with independent evidence (filing, official announcement, on-chain multisig documentation) and a stated confidence level.
+- **Registry policy**: `public/data/solana-treasuries.json` requires address, network, evidence URL, confidence level, verification status and a current review date. **It ships empty** — a wallet is attributed to a company only with independent proof; nothing is inferred.
+
+## Testing
+
+```bash
+npm test     # 23 checks: escaping, cost-basis classification, math,
+             # stress scenarios, address validation, artifact integrity
+npm run check  # syntax check across every module
+```
 
 ## Architecture
 

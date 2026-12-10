@@ -4,7 +4,7 @@ const PALETTE = ['#4ade80', '#38bdf8', '#a78bfa', '#fbbf24', '#f87171', '#2dd4bf
 
 function el(tag, attrs, text) {
   const a = Object.entries(attrs || {})
-    .map(([k, v]) => `${k}="${String(v).replace(/&/g, '&').replace(/"/g, '\'')}"`)
+    .map(([k, v]) => `${k}="${String(v).replaceAll('\u0026', '\u0026amp;').replaceAll('\u003c', '\u0026lt;').replaceAll('\u003e', '\u0026gt;').replaceAll('\u0022', '\u0026quot;')}"`)
     .join(' ');
   return `<${tag} ${a}>${text ?? ''}</${tag}>`;
 }

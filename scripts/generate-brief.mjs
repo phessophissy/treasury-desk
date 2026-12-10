@@ -111,7 +111,7 @@ function buildAssetBrief(now, prev, asset) {
   const analysis = {
     established: [
       `${a?.totals.companyCount} public companies report ${units(a?.totals.holdings)} ${a?.label} worth ${usd(a?.totals.valueUsd)} — ${a?.totals.supplyDominancePct ?? 'n/a'}% of total supply at the snapshot.`,
-      `${cov.verifiedCount ?? 0} of ${cov.companyCount ?? 0} companies have a verified cost basis, covering ${cov.valueCoveragePct ?? 'n/a'}% of tracked value.`,
+      `${cov.reportedCount ?? 0} of ${cov.companyCount ?? 0} companies have a reported cost basis covering ${cov.valueCoveragePct ?? 'n/a'}% of tracked value; ${cov.partialCount ?? 0} partial, ${cov.unreportedCount ?? 0} unreported.`,
       rated > 0 ? `${underwater.length} of ${rated} rated treasuries sit below cost basis at the current price.` : null,
     ].filter(Boolean),
     unknown: [
@@ -140,6 +140,15 @@ function toMarkdown(briefs, dateIso) {
     `# Treasury Brief — ${dateIso.slice(0, 10)}`,
     ``,
     `> Auto-generated from CoinGecko public-treasury + price data. Insight layer by Treasury Desk.`,
+    ``,
+    `**Provenance**`,
+    ``,
+    `- Source: CoinGecko API — /companies/public_treasury/{solana,bitcoin,ethereum} + /simple/price`,
+    `- Snapshot timestamp (UTC): ${dateIso}`,
+    `- Reports generated: ${briefs.map((b) => b.label).join(', ')}`,
+    `- Data completeness: see cost-basis coverage lines per asset below`,
+    `- Methodology: paper P&L = current value − total entry value (CoinGecko-reported, not independently verified). Break-even price = entry value ÷ holdings. Headroom = 1 − break-even ÷ price.`,
+    `- Limitations: snapshot deltas are changes in CoinGecko-reported holdings, not confirmed on-chain transactions; positions with unreported or inconsistent entry values are unrated, never assumed cost-free.`,
     ``,
   ];
   for (const b of briefs) {

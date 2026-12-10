@@ -8,6 +8,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cgGet, getStooqPrices } from './lib/coingecko.mjs';
+import { classifyCostBasis, breakEven, headroomPct } from './lib/costbasis.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = path.join(root, 'public', 'data');
@@ -43,13 +44,17 @@ function normalize(treasury, priceUsd, mktCaps) {
     const holdings = Number(c.total_holdings) || 0;
     const entryValue = Number(c.total_entry_value_usd) || 0;
     const currentValue = Number(c.total_current_value_usd) || 0;
-    const breakeven = holdings > 0 && entryValue > 0 ? entryValue / holdings : null;
-    const pnl = currentValue - entryValue;
-    const pnlPct = entryValue > 0 ? (pnl / entryValue) * 100 : null;
-    // Cushion = the price decline the position can absorb before underwater (negative = already underwater)
-    const headroom = breakeven && priceUsd ? (1 - breakeven / priceUsd) * 100 : null;
+    const pnlRaw = currentValue - entryValue;
+    const pnlPctRaw = entryValue > 0 ? (pnlRaw / entryValue) * 100 : null;
     // Cost-basis classification — never treat a missing entry value as a zero-cost basis.
-    const costBasis = holdings > 0 ? (entryValue > 0 ? 'verified' : 'unreported') : 'n/a';
+    const cls = classifyCostBasis({ holdings, entryValue, currentValue });
+    const costBasis = cls.costBasis;
+    const usable = cls.usable;
+    const breakeven = usable ? breakEven(holdings, entryValue) : null;
+    const pnl = usable ? pnlRaw : null;
+    const pnlPct = usable ? pnlPctRaw : null;
+    // Cushion = the price decline the position can absorb before underwater (negative = already underwater)
+    const headroom = usable ? headroomPct(entryValue, holdings, priceUsd) : null;
     const eqPrice = mktCaps[(c.symbol || '').toLowerCase()] ?? null;
     const concentrationPct = totalHoldingsAll > 0 ? (holdings / totalHoldingsAll) * 100 : null;
     return {
@@ -70,8 +75,8 @@ function normalize(treasury, priceUsd, mktCaps) {
     };
   });
 
-  const verified = companies.filter((c) => c.costBasis === 'verified');
-  const verifiedValue = verified.reduce((s, c) => s + (c.currentValueUsd || 0), 0);
+  const reported = companies.filter((c) => c.costBasis === 'reported');
+  const reportedValue = reported.reduce((s, c) => s + (c.currentValueUsd || 0), 0);
   const totalValue = Number(treasury.total_value_usd) || 0;
 
   const totals = {
@@ -84,13 +89,14 @@ function normalize(treasury, priceUsd, mktCaps) {
     companyCount: companies.length,
     coverage: {
       companyCount: companies.length,
-      verifiedCount: verified.length,
-      unreportedCount: companies.length - verified.length,
-      verifiedHoldingsPct:
+      reportedCount: reported.length,
+      partialCount: companies.filter((c) => c.costBasis === 'partial').length,
+      unreportedCount: companies.filter((c) => c.costBasis === 'unreported').length,
+      reportedHoldingsPct:
         totalHoldingsAll > 0
-          ? round((verified.reduce((s, c) => s + (c.holdings || 0), 0) / totalHoldingsAll) * 100, 1)
+          ? round((reported.reduce((s, c) => s + (c.holdings || 0), 0) / totalHoldingsAll) * 100, 1)
           : null,
-      valueCoveragePct: totalValue > 0 ? round((verifiedValue / totalValue) * 100, 1) : null,
+      valueCoveragePct: totalValue > 0 ? round((reportedValue / totalValue) * 100, 1) : null,
     },
   };
   return { companies, totals };
