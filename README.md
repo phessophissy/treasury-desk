@@ -47,7 +47,7 @@ The dashboard renders the committed JSON, so the first `npm run update` is requi
 1. Push to a GitHub repo. `.env` is gitignored — the key never commits.
 2. Add repo secret `CG_API_KEY` (Settings → Secrets and variables → Actions).
 3. Settings → Pages → Source: **GitHub Actions**.
-4. The included workflows refresh data every hour and redeploy the site. Judges see a live, self-updating dashboard.
+4. The included workflows refresh data every 30 minutes and redeploy the site. Judges see a live, self-updating dashboard. (Cron runs at :17/:47 deliberately off the congested :00/:30 marks — GitHub heavily delays top-of-the-hour schedules; for stricter punctuality, point an external cron at `workflow_dispatch`, see below.)
 
 ## Deploy to Vercel (static, zero-build)
 
@@ -67,6 +67,15 @@ Live URLs (verified):
 - GitHub Pages: https://pidrah.github.io/treasury-desk-demo/
 - Vercel: https://deskfortreasury.vercel.app/
 - Project home of record: github.com/phessophissy/treasury-desk (private)
+
+### Stricter punctuality: external cron (optional)
+
+GitHub's scheduler is best-effort and can delay schedules by hours (especially on the hour). For hard 30-min cadence, point a free external cron (e.g. cron-job.org) at GitHub's dispatch API:
+
+1. Create a PAT with `repo` + `workflow` scopes (store it only in the cron service, never in the repo).
+2. Cron-job.org → new cron → `*/30 * * * *` → POST to:
+   `https://api.github.com/repos/OWNER/treasury-desk-demo/actions/workflows/refresh.yml/dispatches`
+   with header `Authorization: token YOUR_PAT` and body `{"ref":"main"}`.
 
 ## Architecture
 

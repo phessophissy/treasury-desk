@@ -2,7 +2,7 @@ name: Refresh treasury data
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
