@@ -42,8 +42,7 @@ The brief's starter idea was a treasury risk tracker. Treasury Desk goes further
 - [x] Deployed: GitHub Pages + Vercel (public demo)
 - [x] Automated tests: `npm test` — 48/48 passing (escaping, cost-basis classification + plausibility rule, null-safe financial display, stress math, address validation, Wallet Standard account selection, Token-2022 partial-result surfacing, artifact integrity). Note: these are static/logic tests — they do not replace browser, wallet-extension, RPC or external-API integration testing.
 - [x] Data integrity: reported / partial / unreported cost-basis model; unrated positions excluded from risk metrics
-- [ ] Demo video (60–90s: tabs → headroom ranking → intelligence → stress test → brief → card)
-- [ ] Screenshots (capture after the final UI pass)
+- [x] Screenshots: 4 genuine captures of the live application in `docs/screenshots/`, embedded in README
 
 ## Key safety
 
